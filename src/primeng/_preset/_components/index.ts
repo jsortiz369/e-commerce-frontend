@@ -9,6 +9,8 @@ import { _DATATABLE } from './_datatable';
 import { _CONFIRMDIALOG } from './_confirmdialog';
 import { _DIALOG } from './_dialog';
 import { _MESSAGE } from './_message';
+import { _INPUTTEXT } from './_inputtext';
+import { _ICONFIELD } from './_iconfield';
 
 export const _COMPONENTS: ComponentsDesignTokens = {
   sidebar: _SIDEBAR,
@@ -20,6 +22,8 @@ export const _COMPONENTS: ComponentsDesignTokens = {
   confirmdialog: _CONFIRMDIALOG,
   dialog: _DIALOG,
   message: _MESSAGE,
+  inputtext: _INPUTTEXT,
+  iconfield: _ICONFIELD,
   paginator: {
     root: {
       padding: '0.375rem 0.875rem',

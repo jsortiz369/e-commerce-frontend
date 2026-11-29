@@ -46,25 +46,9 @@ export const configPreset = (paletteColor?: PaletteConfig) => {
         0: '#ffffff',
         ...surface,
       },
-      colorScheme: {
-        light: {
-          primary: {
-            ...primary,
-            color: '{primary.500}',
-            contrastColor: '{surface.0}',
-            hoverColor: '{primary.600}',
-            activeColor: '{primary.600}',
-          },
-          highlight: {
-            background: '{primary.50}',
-            focusBackground: '{primary.100}',
-            color: '{primary.700}',
-            focusColor: '{primary.800}',
-          },
-        },
-      },
+      primary,
     },
-    components: { /*...Aura.components,*/ ..._COMPONENTS },
+    components: { ..._COMPONENTS },
     extend: {
       secondary: {
         ...secondary,

@@ -142,9 +142,15 @@
 
   --radius-content: var(--ecom-content-border-radius);
 
+  --text-md: var(--ecom-form-field-font-size);
+  --text-md--line-height: var(--ecom-form-field-line-height);
+  --text-sm: var(--ecom-form-field-sm-font-size);
+  --text-sm--line-height: var(--ecom-form-field-sm-line-height);
+  --text-lg: var(--ecom-form-field-lg-font-size);
+  --text-lg--line-height: var(--ecom-form-field-lg-line-height);
+
   /* --text-muted-color: var(--ecom-text-muted-color);
-  --text-xs: var(--ecom-form-field-xs-font-size);
-  --text-xs--line-height: 1rem;
+  
   --text-sm: var(--ecom-form-field-sm-font-size);
   --text-sm--line-height: 1.25rem;
   --text-md: var(--ecom-form-field-md-font-size);

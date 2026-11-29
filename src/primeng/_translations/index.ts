@@ -1,14 +1,8 @@
 import { Aria, Translation } from 'primeng/api';
 
 type PrimeNGArrayKey = 'fileSizeTypes' | 'dayNames' | 'dayNamesShort' | 'dayNamesMin' | 'monthNames' | 'monthNamesShort';
-
 type PrimeNGStringKey = keyof Omit<Translation, 'aria' | PrimeNGArrayKey | 'firstDayOfWeek'>;
 
-/**
- * Al usar `Record<Key, true>` en lugar de un array `Key[]`, TypeScript garantiza en tiempo de compilación:
- * 1. Que NO se puedan agregar llaves duplicadas (TS1117: An object literal cannot have multiple properties with the same name).
- * 2. Que NO falte ninguna propiedad de la interfaz `Translation` / `Aria` de PrimeNG.
- */
 const PRIMENG_STRING_KEY_MAP = {
   startsWith: true,
   contains: true,
@@ -150,10 +144,6 @@ const PRIMENG_STRING_KEYS = new Set(Object.keys(PRIMENG_STRING_KEY_MAP) as Prime
 const PRIMENG_ARRAY_KEYS = new Set(Object.keys(PRIMENG_ARRAY_KEY_MAP) as PrimeNGArrayKey[]);
 const PRIMENG_ARIA_KEYS = new Set(Object.keys(PRIMENG_ARIA_KEY_MAP) as (keyof Aria)[]);
 
-/**
- * Construye dinámicamente el objeto `Translation` de PrimeNG a partir de las llaves
- * `primeng.*` y `primeng.aria.*` que vienen en la respuesta HTTP (`static-translations.json` o backend).
- */
 export function buildPrimeNGTranslation(dictionary: Record<string, string> = {}): Translation {
   const aria: Aria = {};
 

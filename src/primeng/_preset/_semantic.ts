@@ -10,27 +10,36 @@ export const _SEMANTIC = {
     offset: '2px',
     shadow: 'none',
   },
-  formField: {
+  typography: {
+    fontFamily: `'Space Grotesk', system-ui, -apple-system, sans-serif`,
+    fontWeight: 'normal',
     fontSize: '0.875rem',
-    paddingX: '1rem',
-    paddingY: '0.625rem',
+    lineHeight: '1.5',
+  },
+  formField: {
+    fontSize: '{typography.font.size}',
+    fontWeight: '{typography.font.weight}',
+    lineHeight: '{typography.line.height}',
+    paddingX: '0.625rem',
+    paddingY: '0.375rem',
     iconOnlyWidth: '2.5rem',
-    fontWeight: '600',
     sm: {
       fontSize: '0.75rem',
-      paddingX: '0.75rem',
-      paddingY: '0.375rem',
+      paddingX: '0.5rem',
+      paddingY: '0.25rem',
       iconOnlyWidth: '2rem',
       fontWeight: '500',
+      lineHeight: '1.25rem',
     },
     lg: {
-      fontSize: '0.9375rem',
-      paddingX: '1.25rem',
-      paddingY: '0.75rem',
+      fontSize: '1rem',
+      paddingX: '0.75rem',
+      paddingY: '0.5rem',
       iconOnlyWidth: '2.75rem',
       fontWeight: '600',
+      lineHeight: '1.75rem',
     },
-    borderRadius: '{border.radius.lg}',
+    borderRadius: '{border.radius.md}',
     focusRing: {
       width: '0',
       style: 'none',
@@ -57,7 +66,6 @@ export const _SEMANTIC = {
   },
   content: {
     borderRadius: '{border.radius.lg}',
-    borderColor: 'color-mix(in oklab, {surface.300} 90%, transparent)',
   },
   mask: {
     transitionDuration: '0.15s',
@@ -74,7 +82,6 @@ export const _SEMANTIC = {
     },
     modal: {
       borderRadius: '{border.radius.xl}',
-      borderColor: '{content.border.color}',
       padding: '0.5rem 1.25rem',
       gap: '0.75rem',
       shadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
@@ -99,6 +106,119 @@ export const _SEMANTIC = {
     },
     submenuIcon: {
       size: '0.875rem',
+    },
+  },
+  colorScheme: {
+    light: {
+      primary: {
+        color: '{primary.500}',
+        contrastColor: '{surface.0}',
+        hoverColor: '{primary.600}',
+        activeColor: '{primary.600}',
+      },
+      highlight: {
+        background: '{primary.50}',
+        focusBackground: '{primary.100}',
+        color: '{primary.700}',
+        focusColor: '{primary.800}',
+      },
+      mask: {
+        background: 'rgba(0,0,0,0.4)',
+        color: '{surface.200}',
+      },
+      formField: {
+        background: '{surface.50}',
+        disabledBackground: 'color-mix(in oklab, {surface.500} 40%, transparent)',
+        filledBackground: '{surface.50}',
+        filledHoverBackground: '{surface.50}',
+        filledFocusBackground: '{surface.50}',
+        borderColor: '{surface.300}',
+        hoverBorderColor: '{surface.400}',
+        focusBorderColor: '{primary.color}',
+        invalidBorderColor: '{danger.400}',
+        color: '{surface.700}',
+        disabledColor: '{surface.500}',
+        placeholderColor: '{surface.500}',
+        invalidPlaceholderColor: '{danger.500}',
+        floatLabelColor: 'black',
+        floatLabelFocusColor: 'black',
+        floatLabelActiveColor: 'black',
+        floatLabelInvalidColor: '{form.field.invalid.placeholder.color}',
+        iconColor: '{surface.500}',
+        shadow: '0 0 #0000, 0 0 #0000, 0 1px 2px 0 rgba(18, 18, 23, 0.05)',
+      },
+      text: {
+        color: '{surface.700}',
+        hoverColor: '{surface.800}',
+        mutedColor: '{surface.500}',
+        hoverMutedColor: '{surface.600}',
+      },
+      content: {
+        background: '{surface.0}',
+        hoverBackground: '{surface.100}',
+        borderColor: 'color-mix(in oklab, {surface.200} 90%, transparent)',
+        color: '{text.color}',
+        hoverColor: '{text.hover.color}',
+      },
+      overlay: {
+        select: {
+          background: '{surface.0}',
+          borderColor: '{surface.200}',
+          color: '{text.color}',
+        },
+        popover: {
+          background: '{surface.0}',
+          borderColor: '{surface.200}',
+          color: '{text.color}',
+        },
+        modal: {
+          background: '{surface.0}',
+          borderColor: '{content.border.color}',
+          color: '{text.color}',
+        },
+      },
+      list: {
+        option: {
+          focusBackground: '{surface.200}',
+          selectedBackground: '{surface.500}',
+          selectedFocusBackground: '{surface.500}',
+          color: '{text.color}',
+          focusColor: '{text.color}',
+          selectedColor: '{surface.0}',
+          selectedFocusColor: '{surface.0}',
+          icon: {
+            color: '{surface.400}',
+            focusColor: '{surface.500}',
+          },
+        },
+        optionGroup: {
+          background: 'transparent',
+          color: '{text.muted.color}',
+        },
+      },
+      navigation: {
+        item: {
+          focusBackground: '{surface.100}',
+          activeBackground: '{surface.100}',
+          color: '{text.color}',
+          focusColor: '{text.hover.color}',
+          activeColor: '{text.hover.color}',
+          icon: {
+            color: '{surface.400}',
+            focusColor: '{surface.500}',
+            activeColor: '{surface.500}',
+          },
+        },
+        submenuLabel: {
+          background: 'transparent',
+          color: '{text.muted.color}',
+        },
+        submenuIcon: {
+          color: '{surface.400}',
+          focusColor: '{surface.500}',
+          activeColor: '{surface.500}',
+        },
+      },
     },
   },
 };

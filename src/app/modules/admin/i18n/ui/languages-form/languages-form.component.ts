@@ -1,16 +1,25 @@
-import { NgClass } from '@angular/common';
-import { Component, computed, model, OnDestroy, output, signal } from '@angular/core';
-import { form, FormField, maxLength, minLength, pattern, required } from '@angular/forms/signals';
+import { Component, model, OnDestroy, signal, viewChild } from '@angular/core';
+import { disabled, form, FormField, hidden, maxLength, minLength, pattern, required, submit, validate } from '@angular/forms/signals';
 import { PIcon } from '@primeicons/angular/p-icon';
+import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
-import { FileRemoveEvent, FileSelectEvent, FileUpload, FileUploadModule } from 'primeng/fileupload';
+import { FileSelectEvent, FileUpload, FileUploadModule } from 'primeng/fileupload';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { TagModule } from 'primeng/tag';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
-import { FormsModule } from '@angular/forms';
+import { IconFieldModule } from 'primeng/iconfield';
+import { InputIconModule } from 'primeng/inputicon';
+
+import { ValidateSignalFormFieldDirective } from '../../../../../shared/directives/validate-signal-form-field.directive';
+import {
+  maxLengthOnInteraction,
+  minLengthOnInteraction,
+  patternOnInteraction,
+  requiredOnInteraction,
+} from '../../../../../shared/utils/form-signal.util';
 
 export interface LanguageFormModel {
   flag: File | null;
@@ -19,7 +28,6 @@ export interface LanguageFormModel {
   direction: 'LTR' | 'RTL';
   isVisible: boolean;
   isActive: boolean;
-  isDefault: boolean;
 }
 
 export interface LanguageCreatePayload extends LanguageFormModel {
@@ -37,17 +45,28 @@ export interface LanguageCreatePayload extends LanguageFormModel {
     InputTextModule,
     ToggleSwitchModule,
     SelectButtonModule,
-    TagModule,
     FormField,
+    ValidateSignalFormFieldDirective,
+    IconFieldModule,
+    InputIconModule,
   ],
   selector: 'app-languages-form',
   templateUrl: './languages-form.component.html',
 })
 export class LanguagesFormComponent implements OnDestroy {
   readonly visible = model.required<boolean>();
+  readonly id = model.required<string | null>();
 
-  private readonly maxFileSize = 1 * 1024 * 1024; // 2 MB
+  private readonly fileUpload = viewChild<FileUpload>('fu');
+  private readonly boundInput = signal<HTMLInputElement | undefined>(undefined);
+
+  private readonly maxFileSize = 2 * 1024 * 1024; // 2 MB
   private readonly acceptedFormatsLabel = 'WEBP, PNG, JPG, SVG';
+  protected readonly directionOptions = [
+    { label: 'LTR', value: 'LTR' as const },
+    { label: 'RTL', value: 'RTL' as const },
+  ];
+
   private readonly languageModel = signal<LanguageFormModel>({
     flag: null,
     name: '',
@@ -55,45 +74,89 @@ export class LanguagesFormComponent implements OnDestroy {
     direction: 'LTR',
     isVisible: true,
     isActive: true,
-    isDefault: false,
   });
 
   protected readonly languageForm = form(this.languageModel, (schema) => {
     required(schema.flag, { message: 'La imagen de la bandera es obligatoria.' });
-    required(schema.name, { message: 'El nombre del idioma es obligatorio.' });
-    minLength(schema.name, 2, { message: 'El nombre debe tener al menos 2 caracteres.' });
-    maxLength(schema.name, 60, { message: 'El nombre no puede superar los 60 caracteres.' });
-    required(schema.code, { message: 'El código ISO del idioma es obligatorio.' });
-    pattern(schema.code, /^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$/, {
-      message: 'Usa un código ISO válido (ej. es, en, pt-BR).',
+    requiredOnInteraction(schema.name, 'El nombre del idioma es obligatorio.');
+    minLengthOnInteraction(schema.name, 2, 'El nombre debe tener al menos 2 caracteres.');
+    maxLengthOnInteraction(schema.name, 60, 'El nombre no puede superar los 60 caracteres.');
+    requiredOnInteraction(schema.code, 'El código ISO del idioma es obligatorio.');
+    patternOnInteraction(schema.code, /^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$/, 'Usa un código ISO válido (ej. es, en, pt-BR).');
+    /* hidden(schema.isActive, {
+      when: ({ value }) => value() == false,
+    }); */
+
+    validate(schema.flag, ({ value }) => {
+      const file = value();
+      if (!file) return null;
+
+      if (file.size > this.maxFileSize) {
+        return {
+          kind: 'maxFileSize',
+          message: 'La imagen supera el tamaño máximo permitido de 2 MB.',
+        };
+      }
+
+      if (!file.type.startsWith('image/')) {
+        return {
+          kind: 'fileType',
+          message: 'El archivo seleccionado debe ser una imagen.',
+        };
+      }
+
+      return null;
     });
   });
 
-  ngOnDestroy(): void {}
+  private readonly onFileCancel = (): void => {
+    this.languageForm.flag().markAsTouched();
+  };
 
-  onFileSelect(event: FileSelectEvent) {
-    console.log('Selected file:', event);
+  constructor() {}
+
+  ngAfterViewInit(): void {
+    const fuInstance = this.fileUpload();
+    const host = fuInstance?.el?.nativeElement as HTMLElement | undefined;
+    const input = host?.querySelector<HTMLInputElement>('input[type="file"]');
+
+    if (!input || input === this.boundInput()) {
+      return;
+    }
+
+    this.boundInput.set(input);
+    input.addEventListener('cancel', this.onFileCancel);
   }
 
-  private formatSize(bytes: number): string {
-    if (bytes === 0) return '0 B';
+  ngOnDestroy(): void {
+    if (this.boundInput()) {
+      this.boundInput()!.removeEventListener('cancel', this.onFileCancel);
+      this.boundInput.set(undefined);
+    }
+  }
 
-    const k = 1024;
-    const sizes = ['B', 'KB', 'MB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
+  private onFileSelect(event: FileSelectEvent) {
+    const file = event.currentFiles?.[0] ?? event.files?.[0] ?? null;
+    this.languageForm.flag().markAsTouched();
+    if (!file) {
+      this.languageForm.flag().value.set(null);
+      return;
+    }
 
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+    this.languageForm.flag().value.set(file);
+  }
+
+  private onFileClear(): void {
+    this.languageForm.flag().value.set(null);
+  }
+
+  private submit() {
+    submit(this.languageForm, async () => {
+      console.log(this.languageForm().value());
+    });
   }
 
   /* 
-
-  protected readonly directionOptions = [
-    { label: 'LTR', value: 'LTR' as const },
-    { label: 'RTL', value: 'RTL' as const },
-  ];
-
-  
-
   protected readonly selectedFile = signal<File | null>(null);
   protected readonly previewUrl = signal<string | null>(null);
   protected readonly fileError = signal<string | null>(null);
