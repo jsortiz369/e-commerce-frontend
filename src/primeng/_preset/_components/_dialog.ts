@@ -20,6 +20,13 @@ export const _DIALOG: DialogDesignTokens = {
     fontSize: '1.075rem',
     fontWeight: '600',
   },
+  /*  extend: {
+    closedButton: {
+      color: '{surface.500}',
+      hoverBackground: '{surface.50}',
+      activeBackground: '{surface.100}',
+    },
+  }, */
   colorScheme: {
     light: {
       root: {
@@ -27,4 +34,17 @@ export const _DIALOG: DialogDesignTokens = {
       },
     },
   },
+  /*  css(options) {
+    return `
+      .ecom-dialog-mask .ecom-dialog-header .ecom-dialog-header-actions button.ecom-button {
+        color: ${options.dt('dialog.closed.button.color')};
+        Background: transparent;   
+      }
+
+      .ecom-dialog-mask .ecom-dialog-header .ecom-dialog-header-actions button.ecom-button:not(:disabled):hover {
+        color: ${options.dt('dialog.closed.button.hover.color')};
+        Background: ${options.dt('dialog.closed.button.hover.background')}   
+      }
+    `;
+  }, */
 };

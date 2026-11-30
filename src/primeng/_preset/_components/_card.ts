@@ -28,12 +28,4 @@ export const _CARD: CardDesignTokens = {
       border-width: 1px
     }
   `,
-  /*  
-  colorScheme: {
-    dark: {
-      root: {
-        background: '{surface.900}',
-      },
-    },
-  }, */
 };

@@ -7,8 +7,7 @@ export default [
   },
   {
     path: 'translations',
-    //loadComponent: () => import('./translations/translations').then((m) => m.Translations),
-    loadComponent: () => import('./languages-2/languages').then((m) => m.Languages),
+    loadComponent: () => import('./translations/translations').then((m) => m.Translations),
   },
   {
     path: '',

@@ -1,14 +1,13 @@
-import { Component, model, OnDestroy, signal, viewChild } from '@angular/core';
-import { disabled, form, FormField, hidden, maxLength, minLength, pattern, required, submit, validate } from '@angular/forms/signals';
+import { Component, inject, model, OnDestroy, resource, signal, viewChild } from '@angular/core';
+import { ChildFieldContext, form, FormField, required, validate, validateAsync } from '@angular/forms/signals';
+import { CommonModule } from '@angular/common';
 import { PIcon } from '@primeicons/angular/p-icon';
-import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { FileSelectEvent, FileUpload, FileUploadModule } from 'primeng/fileupload';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { SelectButtonModule } from 'primeng/selectbutton';
-import { TagModule } from 'primeng/tag';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
@@ -20,6 +19,7 @@ import {
   patternOnInteraction,
   requiredOnInteraction,
 } from '../../../../../shared/utils/form-signal.util';
+import { LanguageService } from '../../services/language.service';
 
 export interface LanguageFormModel {
   flag: File | null;
@@ -36,7 +36,7 @@ export interface LanguageCreatePayload extends LanguageFormModel {
 
 @Component({
   imports: [
-    FormsModule,
+    CommonModule,
     DialogModule,
     ButtonModule,
     PIcon,
@@ -54,18 +54,20 @@ export interface LanguageCreatePayload extends LanguageFormModel {
   templateUrl: './languages-form.component.html',
 })
 export class LanguagesFormComponent implements OnDestroy {
+  private readonly _languageService$ = inject(LanguageService);
+
   readonly visible = model.required<boolean>();
-  readonly id = model.required<string | null>();
+  readonly id = model<string | null>(null);
 
   private readonly fileUpload = viewChild<FileUpload>('fu');
   private readonly boundInput = signal<HTMLInputElement | undefined>(undefined);
 
   private readonly maxFileSize = 2 * 1024 * 1024; // 2 MB
-  private readonly acceptedFormatsLabel = 'WEBP, PNG, JPG, SVG';
-  protected readonly directionOptions = [
+  private readonly acceptedFormatsLabel = signal('WEBP, PNG, JPG, SVG' as const).asReadonly();
+  private readonly directionOptions = signal([
     { label: 'LTR', value: 'LTR' as const },
     { label: 'RTL', value: 'RTL' as const },
-  ];
+  ]).asReadonly();
 
   private readonly languageModel = signal<LanguageFormModel>({
     flag: null,
@@ -76,37 +78,16 @@ export class LanguagesFormComponent implements OnDestroy {
     isActive: true,
   });
 
-  protected readonly languageForm = form(this.languageModel, (schema) => {
-    required(schema.flag, { message: 'La imagen de la bandera es obligatoria.' });
-    requiredOnInteraction(schema.name, 'El nombre del idioma es obligatorio.');
-    minLengthOnInteraction(schema.name, 2, 'El nombre debe tener al menos 2 caracteres.');
-    maxLengthOnInteraction(schema.name, 60, 'El nombre no puede superar los 60 caracteres.');
-    requiredOnInteraction(schema.code, 'El código ISO del idioma es obligatorio.');
-    patternOnInteraction(schema.code, /^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$/, 'Usa un código ISO válido (ej. es, en, pt-BR).');
-    /* hidden(schema.isActive, {
-      when: ({ value }) => value() == false,
-    }); */
+  private readonly languageForm = form(this.languageModel, (schema) => {
+    required(schema.flag, { message: 'language.form.error.flagRequired'.translate() });
+    requiredOnInteraction(schema.name, 'language.form.error.nameRequired');
+    minLengthOnInteraction(schema.name, 2, 'language.form.error.nameMinLength');
+    maxLengthOnInteraction(schema.name, 60, 'language.form.error.nameMaxLength');
+    requiredOnInteraction(schema.code, 'language.form.error.codeRequired');
+    patternOnInteraction(schema.code, /^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$/, 'language.form.error.codePattern');
 
-    validate(schema.flag, ({ value }) => {
-      const file = value();
-      if (!file) return null;
-
-      if (file.size > this.maxFileSize) {
-        return {
-          kind: 'maxFileSize',
-          message: 'La imagen supera el tamaño máximo permitido de 2 MB.',
-        };
-      }
-
-      if (!file.type.startsWith('image/')) {
-        return {
-          kind: 'fileType',
-          message: 'El archivo seleccionado debe ser una imagen.',
-        };
-      }
-
-      return null;
-    });
+    validate(schema.flag, (data) => this.validateFlag(data));
+    validateAsync(schema.code, { ...this.existingCodeValidator() });
   });
 
   private readonly onFileCancel = (): void => {
@@ -151,137 +132,59 @@ export class LanguagesFormComponent implements OnDestroy {
   }
 
   private submit() {
-    submit(this.languageForm, async () => {
-      console.log(this.languageForm().value());
-    });
+    if (!this.languageForm().valid()) return;
+
+    console.log(this.languageForm().value());
   }
 
-  /* 
-  protected readonly selectedFile = signal<File | null>(null);
-  protected readonly previewUrl = signal<string | null>(null);
-  protected readonly fileError = signal<string | null>(null);
-  protected readonly submitted = signal<boolean>(false);
-
- 
-
-  protected readonly canSubmit = computed(() => {
-    const modelVal = this.languageModel();
-    return Boolean(this.selectedFile() && modelVal.name.trim().length >= 2 && /^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})?$/.test(modelVal.code.trim()));
-  });
-
-  onFileSelect(event: FileSelectEvent, fileUpload?: FileUpload): void {
-    this.fileError.set(null);
-    const file = event.currentFiles?.[0] ?? event.files?.[0] ?? null;
-    if (!file) return;
-
-    if (!file.type.startsWith('image/')) {
-      this.fileError.set('El archivo seleccionado debe ser una imagen válida.');
-      this.clearSelectedFile(fileUpload);
-      return;
-    }
+  private validateFlag(logic: ChildFieldContext<File | null>) {
+    const file = logic.value();
+    if (!file) return null;
 
     if (file.size > this.maxFileSize) {
-      this.fileError.set(`La imagen supera el tamaño máximo permitido (${this.formatSize(this.maxFileSize)}).`);
-      this.clearSelectedFile(fileUpload);
-      return;
+      return {
+        kind: 'maxFileSize',
+        message: 'language.form.error.flagMaxSize'.translate(),
+      };
     }
 
-    this.revokeCurrentPreview();
-    const objectUrl = (file as File & { objectURL?: string }).objectURL || URL.createObjectURL(file);
-
-    this.selectedFile.set(file);
-    this.previewUrl.set(objectUrl);
-    this.languageModel.update((prev) => ({ ...prev, flag: file }));
-  }
-
-  onFileRemove(_event?: FileRemoveEvent, fileUpload?: FileUpload): void {
-    this.clearSelectedFile(fileUpload);
-  }
-
-  clearSelectedFile(fileUpload?: FileUpload): void {
-    this.revokeCurrentPreview();
-    this.selectedFile.set(null);
-    this.previewUrl.set(null);
-    this.languageModel.update((prev) => ({ ...prev, flag: null }));
-    if (fileUpload) {
-      fileUpload.clear();
-    }
-  }
-
-  updateDirection(direction: 'LTR' | 'RTL'): void {
-    if (!direction) return;
-    this.languageModel.update((prev) => ({ ...prev, direction }));
-  }
-
-  updateToggle(field: 'isVisible' | 'isActive' | 'isDefault', value: boolean): void {
-    this.languageModel.update((prev) => ({
-      ...prev,
-      [field]: value,
-      ...(field === 'isDefault' && value ? { isActive: true, isVisible: true } : {}),
-    }));
-  }
-
-  closeDialog(fileUpload?: FileUpload): void {
-    this.resetForm(fileUpload);
-    this.visible.set(false);
-  }
-
-  saveLanguage(fileUpload?: FileUpload): void {
-    this.submitted.set(true);
-    const current = this.languageModel();
-    const file = this.selectedFile();
-
-    if (!file) {
-      this.fileError.set('Selecciona una imagen de bandera para el idioma.');
-      return;
+    if (!file.type.startsWith('image/')) {
+      return {
+        kind: 'fileType',
+        message: 'language.form.error.flagInvalidType'.translate(),
+      };
     }
 
-    if (!this.canSubmit()) return;
+    return null;
+  }
 
-    const formData = new FormData();
-    formData.append('image', file, file.name);
-    formData.append('flag', file, file.name);
-    formData.append('name', current.name.trim());
-    formData.append('code', current.code.trim().toLowerCase());
-    formData.append('direction', current.direction);
-    formData.append('isVisible', String(current.isVisible));
-    formData.append('isActive', String(current.isActive));
-    formData.append('isDefault', String(current.isDefault));
+  private existingCodeValidator() {
+    return {
+      params: (ctx) => ctx.value().trim(),
+      debounce: 400,
 
-    const payload: LanguageCreatePayload = {
-      ...current,
-      flag: file,
-      name: current.name.trim(),
-      code: current.code.trim().toLowerCase(),
-      formData,
+      factory: (params: string) =>
+        resource({
+          params,
+          loader: async ({ params: code }) => {
+            if (!code) return false;
+
+            return await this._languageService$.existsCode(code, this.id() == null ? undefined : this.id()!);
+          },
+        }),
+
+      onSuccess: (exists: boolean) =>
+        exists
+          ? {
+              kind: 'codeExists',
+              message: 'Este código ya está registrado.',
+            }
+          : null,
+
+      onError: () => ({
+        kind: 'serverError',
+        message: 'No se pudo validar el código.',
+      }),
     };
   }
-
-  
-
-  ngOnDestroy(): void {
-    this.revokeCurrentPreview();
-  }
-
-  private resetForm(fileUpload?: FileUpload): void {
-    this.clearSelectedFile(fileUpload);
-    this.fileError.set(null);
-    this.submitted.set(false);
-    this.languageModel.set({
-      flag: null,
-      name: '',
-      code: '',
-      direction: 'LTR',
-      isVisible: true,
-      isActive: true,
-      isDefault: false,
-    });
-  }
-
-  private revokeCurrentPreview(): void {
-    const currentUrl = this.previewUrl();
-    if (currentUrl && currentUrl.startsWith('blob:')) {
-      URL.revokeObjectURL(currentUrl);
-    }
-  } */
 }

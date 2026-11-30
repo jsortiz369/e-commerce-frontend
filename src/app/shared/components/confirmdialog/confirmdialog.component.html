@@ -8,16 +8,29 @@
             @let severity = getSeverity(message);
 
             <div class="relative flex w-full flex-col">
-                @if (message.closable !== false) {
-                    <button
+                <!-- @if (message.closable !== false) { -->
+                   <!--  <div class="absolute top-1 right-1.5" >
+                        <button
+                            pButton
+                            iconOnly
+                            size="small"
+                            rounded
+                            severity="secondary"
+                            [attr.aria-label]="'primeng.aria.close'.translate('Cerrar')"
+                            (click)="onReject()"
+                        >
+                            <svg pIcon="times" [size]="18"></svg>
+                        </button>
+                    </div> -->
+                    <!-- <button
                         type="button"
                         [attr.aria-label]="'primeng.aria.close'.translate('Cerrar')"
                         class="absolute! top-3.5! right-3.5! z-10 inline-flex size-7 items-center justify-center rounded-lg text-surface-400 transition-colors hover:bg-surface-100 hover:text-surface-700 dark:hover:bg-surface-800 dark:hover:text-surface-200 cursor-pointer"
                         (click)="onReject()"
                     >
                         <svg pIcon="times" [size]="14"></svg>
-                    </button>
-                }
+                    </button> -->
+                <!-- } -->
 
                 <div class="flex items-start gap-4 px-5 pt-5 pb-5">
                     <div
@@ -56,7 +69,7 @@
                                 [outlined]="message?.rejectButtonProps?.outlined ?? true"
                                 [text]="message?.rejectButtonProps?.text"
                                 [variant]="message?.rejectButtonProps?.variant ?? 'outlined'"
-                                [raised]="message?.rejectButtonProps?.raised"
+                                [raised]="message?.rejectButtonProps?.raised ?? true"
                                 (click)="onReject()"
                             >
                                 @if (message?.rejectButtonProps?.icon; as icon) {
@@ -75,7 +88,7 @@
                                 [outlined]="message?.acceptButtonProps?.outlined"
                                 [text]="message?.acceptButtonProps?.text"
                                 [variant]="message?.acceptButtonProps?.variant"
-                                [raised]="message?.acceptButtonProps?.raised"
+                                [raised]="message?.acceptButtonProps?.raised ?? true"
                                 (click)="onAccept()"
                             >
                                 @if (message?.acceptButtonProps?.icon; as icon) {

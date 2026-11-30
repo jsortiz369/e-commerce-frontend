@@ -1,6 +1,13 @@
 import { ConfirmDialogDesignTokens } from '@primeuix/themes/types/confirmdialog';
 
 export const _CONFIRMDIALOG: ConfirmDialogDesignTokens = {
+  icon: {
+    size: '2rem',
+    color: '{overlay.modal.color}',
+  },
+  content: {
+    gap: '1rem',
+  },
   message: {
     fontSize: '{form.field.font.size}',
     fontWeight: 'normal',

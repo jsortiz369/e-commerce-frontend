@@ -20,13 +20,13 @@ export type PaletteConfig = {
 export const configPreset = (paletteColor?: PaletteConfig) => {
   //const primary = resolvePaletteScale(paletteColor?.primaryColor ?? '#f43f5e');
   const primary = resolvePaletteScale(paletteColor?.primaryColor ?? '#2F6FE3');
-  const secondary = resolvePaletteScale(paletteColor?.secondaryColor ?? '#14b8a6');
+  const surface = resolvePaletteScale(paletteColor?.surface ?? '#64748b');
+  const secondary = resolvePaletteScale(paletteColor?.secondaryColor ?? surface[500]);
   const success = resolvePaletteScale(paletteColor?.successColor ?? '#22c55e');
   const info = resolvePaletteScale(paletteColor?.infoColor ?? '#0ea5e9');
   const warn = resolvePaletteScale(paletteColor?.warnColor ?? '#f97316');
   const help = resolvePaletteScale(paletteColor?.helpColor ?? '#a855f7');
   const danger = resolvePaletteScale(paletteColor?.dangerColor ?? '#ef4444');
-  const surface = resolvePaletteScale(paletteColor?.surface ?? '#64748b');
 
   return definePreset(Aura, {
     primitive: {

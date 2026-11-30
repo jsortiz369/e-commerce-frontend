@@ -65,7 +65,7 @@ export const _SEMANTIC = {
     },
   },
   content: {
-    borderRadius: '{border.radius.lg}',
+    borderRadius: '{border.radius.xl}',
   },
   mask: {
     transitionDuration: '0.15s',
@@ -127,11 +127,11 @@ export const _SEMANTIC = {
         color: '{surface.200}',
       },
       formField: {
-        background: '{surface.50}',
+        background: 'color-mix(in oklab, {surface.50} 80%, transparent)',
         disabledBackground: 'color-mix(in oklab, {surface.500} 40%, transparent)',
-        filledBackground: '{surface.50}',
-        filledHoverBackground: '{surface.50}',
-        filledFocusBackground: '{surface.50}',
+        filledBackground: 'color-mix(in oklab, {surface.50} 80%, transparent)',
+        filledHoverBackground: 'color-mix(in oklab, {surface.50} 80%, transparent)',
+        filledFocusBackground: 'color-mix(in oklab, {surface.50} 80%, transparent)',
         borderColor: '{surface.300}',
         hoverBorderColor: '{surface.400}',
         focusBorderColor: '{primary.color}',

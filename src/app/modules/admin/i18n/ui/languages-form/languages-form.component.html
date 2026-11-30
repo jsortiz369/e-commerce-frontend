@@ -3,22 +3,22 @@
     [modal]="true"
     [draggable]="false"
     [resizable]="false"
-    [header]="'Registrar Nuevo Idioma'"
+    [header]="id() ? 'language.form.header.edit'.translate() : 'language.form.header.create'.translate()"
     [style]="{ width: '32rem' }"
     [breakpoints]="{ '640px': '95vw' }"
 >
     <div class="flex flex-col gap-4 pt-1">
         <p-message severity="info" variant="outlined" size="small">
-            Los campos obligatorios están marcados con un asterisco (<strong class="text-danger-600">*</strong>).
+            {{ 'language.form.requiredNotice'.translate() }} (<strong class="text-danger-600">*</strong>).
         </p-message>
 
         <div class="flex flex-col gap-1.5">
             <div class="flex items-center justify-between">
                 <label class="text-xs font-semibold text-surface-700 dark:text-surface-200">
-                    Bandera / Imagen del idioma <span class="text-danger-600">*</span>
+                    {{ 'language.form.flag.label'.translate() }} <span class="text-danger-600">*</span>
                 </label>
                 <span class="text-[11px] text-surface-500 dark:text-surface-400">
-                    {{ acceptedFormatsLabel }} - Máx. 2 MB
+                    {{ acceptedFormatsLabel() }} - {{ 'language.form.flag.maxSize'.translate() }}
                 </span>
             </div>
 
@@ -38,7 +38,6 @@
                     content: { class: 'p-0! border-0! bg-transparent! w-64!' }
                 }"
                 class="justify-items-center!"
-                
             >
                 <ng-template #header let-chooseCallback="chooseCallback">
                     <span class="hidden" (click)="chooseCallback()"></span>
@@ -51,7 +50,7 @@
                     let-files
                 >
                     @if (files.length > 0) {
-                        <div class="group h-40 relative flex items-center justify-between rounded-xl border-2 border-dashed bg-primary-50/30 dark:bg-primary-950/20 transition-all border-surface-300 dark:border-surface-700 hover:border-primary hover:bg-primary-50/25 dark:hover:border-primary-400 dark:hover:bg-primary-950/20">
+                        <div class="group h-40 relative flex place-content-center rounded-xl border-2 border-dashed bg-primary-50/30 dark:bg-primary-950/20 transition-all border-surface-300 dark:border-surface-700 hover:border-primary hover:bg-primary-50/25 dark:hover:border-primary-400 dark:hover:bg-primary-950/20">
                             @for (file of files; track $index; let i = $index) {
                                 <img
                                     [src]="file.objectURL"
@@ -66,6 +65,7 @@
                                     pButton
                                     size="small"
                                     severity="primary"
+                                    [attr.aria-label]="'language.form.flag.changeAria'.translate()"
                                     (click)="chooseCallback()"
                                     iconOnly
                                 >
@@ -80,7 +80,7 @@
                                     iconOnly
                                     size="small"
                                     severity="danger"
-                                    aria-label="Quitar imagen"
+                                    [attr.aria-label]="'language.form.flag.removeAria'.translate()"
                                     (click)="clearCallback();"
                                 >
                                     <svg pIcon="trash" [size]="14"></svg>
@@ -92,22 +92,24 @@
 
                 <ng-template #empty>
                     <div
-                        class="h-40 group cursor-pointer rounded-xl border-2 border-dashed p-1.5 text-center transition-all duration-200 border-surface-300 dark:border-surface-700 hover:border-primary hover:bg-primary-50/25 dark:hover:border-primary-400 dark:hover:bg-primary-950/20"
+                        class="h-40 group place-content-center cursor-pointer rounded-xl border-2 border-dashed p-1.5 text-center transition-all duration-20 hover:border-primary hover:bg-primary-50/25 dark:hover:border-primary-400 dark:hover:bg-primary-950/20"
                         (click)="fu.choose()"
+                        [ngClass]="{
+                            'border-danger-500 dark:border-danger-400': languageForm.flag().touched() && languageForm.flag().invalid(),
+                            'border-surface-300 dark:border-surface-700': !languageForm.flag().touched(),
+                        }"
                     >
                         <div class="mx-auto flex flex-col items-center justify-center gap-2">
-                            <div
-                                class="flex size-11 items-center justify-center rounded-xl border border-primary-200/70 dark:border-primary-800/70 bg-primary-50 dark:bg-primary-950/60 text-primary transition-transform duration-200 group-hover:scale-105"
-                            >
+                            <div class="flex size-11 items-center justify-center rounded-xl border border-primary-200/70 dark:border-primary-800/70 bg-primary-50 dark:bg-primary-950/60 text-primary transition-transform duration-200 group-hover:scale-105">
                                 <svg pIcon="image" [size]="20"></svg>
                             </div>
 
                             <div class="flex flex-col gap-0.5">
                                 <span class="text-xs font-semibold text-surface-800 dark:text-surface-100">
-                                    Haz clic para seleccionar o arrastra la bandera aquí
+                                    {{ 'language.form.flag.dropzoneTitle'.translate() }}
                                 </span>
                                 <span class="text-[11px] text-surface-500 dark:text-surface-400">
-                                    Relación recomendada 4:3 o 16:10
+                                    {{ 'language.form.flag.dropzoneRatio'.translate() }}
                                 </span>
                             </div>
 
@@ -120,7 +122,7 @@
                                 class="mt-1 pointer-events-none"
                             >
                                 <svg pIcon="upload" [size]="13"></svg>
-                                <span>Seleccionar imagen</span>
+                                <span>{{ 'language.form.flag.chooseButton'.translate() }}</span>
                             </button>
                         </div>
                     </div>
@@ -141,7 +143,7 @@
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-12">
             <div class="flex flex-col sm:col-span-7">
                 <label for="lang-name" class="text-xs font-semibold text-surface-700 dark:text-surface-200">
-                    Nombre del idioma <span class="text-danger-600">*</span>
+                    {{ 'language.form.name.label'.translate() }} <span class="text-danger-600">*</span>
                 </label>
                 <p-iconfield>
                     <p-inputicon>
@@ -151,7 +153,7 @@
                         id="lang-name"
                         pInputText
                         type="text"
-                        placeholder="Ej. Español, Inglés, Portugués"
+                        [placeholder]="'language.form.name.placeholder'.translate()"
                         class="w-full"
                         [formField]="languageForm.name"
                     />
@@ -160,7 +162,7 @@
 
             <div class="flex flex-col sm:col-span-5">
                 <label for="lang-code" class="text-xs font-semibold text-surface-700 dark:text-surface-200">
-                    Código ISO <span class="text-danger-600">*</span>
+                    {{ 'language.form.code.label'.translate() }} <span class="text-danger-600">*</span>
                 </label>
                 <p-iconfield>
                     <p-inputicon>
@@ -170,7 +172,7 @@
                         id="lang-code"
                         pInputText
                         type="text"
-                        placeholder="Ej. es, en, pt"
+                        [placeholder]="'language.form.code.placeholder'.translate()"
                         class="w-full"
                         [formField]="languageForm.code"
                     />
@@ -178,41 +180,41 @@
             </div>
         </div>
 
-        <div class="flex flex-col gap-2.5 rounded-xl border border-surface-200/80 dark:border-surface-800 bg-surface-50/60 dark:bg-surface-900/50 p-3.5">
-            <div class="flex items-center justify-between gap-3">
-                <div class="flex flex-col">
-                    <span class="text-xs font-semibold text-surface-800 dark:text-surface-100">Dirección de escritura</span>
-                    <span class="text-[11px] text-surface-500 dark:text-surface-400">Izquierda a derecha (LTR) o derecha a izquierda (RTL)</span>
+        @if(id() !== null) {
+            <div class="flex flex-col gap-2.5 rounded-xl border border-surface-200/80 dark:border-surface-800 bg-surface-50/60 dark:bg-surface-900/50 p-3.5">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="flex flex-col">
+                        <span class="text-xs font-semibold text-surface-800 dark:text-surface-100">{{ 'language.form.direction.title'.translate() }}</span>
+                        <span class="text-[11px] text-surface-500 dark:text-surface-400">{{ 'language.form.direction.description'.translate() }}</span>
+                    </div>
+                    <p-selectbutton
+                        [options]="directionOptions()"
+                        [formField]="languageForm.direction"
+                        optionLabel="label"
+                        optionValue="value"
+                        [allowEmpty]="false"
+                    />
                 </div>
-                <p-selectbutton
-                    [options]="directionOptions"
-                    [formField]="languageForm.direction"
-                    optionLabel="label"
-                    optionValue="value"
-                    [allowEmpty]="false"
-                />
-            </div>
-
-            <div class="h-px bg-surface-200/70 dark:bg-surface-800"></div>
-
-             <div class="flex items-center justify-between gap-3">
-                <div class="flex flex-col">
-                    <span class="text-xs font-semibold text-surface-800 dark:text-surface-100">Visible en el storefront</span>
-                    <span class="text-[11px] text-surface-500 dark:text-surface-400">Permite a los clientes elegir este idioma en la tienda</span>
+    
+                <div class="h-px bg-surface-200/70 dark:bg-surface-800"></div>
+    
+                <div class="flex items-center justify-between gap-3">
+                    <div class="flex flex-col">
+                        <span class="text-xs font-semibold text-surface-800 dark:text-surface-100">{{ 'language.form.visible.title'.translate() }}</span>
+                        <span class="text-[11px] text-surface-500 dark:text-surface-400">{{ 'language.form.visible.description'.translate() }}</span>
+                    </div>
+                    <p-toggleswitch [formField]="languageForm.isVisible" />
                 </div>
-                <p-toggleswitch
-                    
-                />
-            </div>
-
-            <div class="flex items-center justify-between gap-3">
-                <div class="flex flex-col">
-                    <span class="text-xs font-semibold text-surface-800 dark:text-surface-100">Estado activo</span>
-                    <span class="text-[11px] text-surface-500 dark:text-surface-400">Habilita las traducciones asociadas a este idioma</span>
+    
+                <div class="flex items-center justify-between gap-3">
+                    <div class="flex flex-col">
+                        <span class="text-xs font-semibold text-surface-800 dark:text-surface-100">{{ 'language.form.active.title'.translate() }}</span>
+                        <span class="text-[11px] text-surface-500 dark:text-surface-400">{{ 'language.form.active.description'.translate() }}</span>
+                    </div>
+                    <p-toggleswitch [formField]="languageForm.isActive" />
                 </div>
-                <p-toggleswitch [formField]="languageForm.isActive"/>
             </div>
-        </div>
+        }
     </div>
 
     <ng-template #footer>
@@ -220,21 +222,24 @@
             <button
                 type="button"
                 pButton
+                raised
                 variant="outlined"
                 severity="secondary"
+                (click)="visible.set(false)"
             >
-                <span>Cancelar</span>
+                <span>{{ 'language.form.action.cancel'.translate() }}</span>
             </button>
 
             <button
                 type="button"
                 pButton
+                raised
                 severity="primary"
                 [disabled]="!languageForm().valid()"
                 (click)="submit()"
             >
                 <svg pIcon="check" [size]="14"></svg>
-                <span>Guardar idioma</span>
+                <span>{{ 'language.form.action.save'.translate() }}</span>
             </button>
         </div>
     </ng-template>

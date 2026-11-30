@@ -1,9 +1,6 @@
 import { Directive, effect, ElementRef, inject, OnDestroy, Renderer2 } from '@angular/core';
 import { FormField } from '@angular/forms/signals';
-import { InputText } from 'primeng/inputtext';
-import { Select } from 'primeng/select';
-import { Textarea } from 'primeng/textarea';
-import { InputPassword } from 'primeng/inputpassword';
+
 
 import FormSignalValidators from '../utils/form-signal.util';
 
@@ -15,10 +12,6 @@ export class ValidateSignalFormFieldDirective implements OnDestroy {
   private readonly _el$ = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly _renderer$ = inject(Renderer2);
 
-  private readonly _inputText$ = inject(InputText, { optional: true, self: true });
-  private readonly _textarea$ = inject(Textarea, { optional: true, self: true });
-  private readonly _select$ = inject(Select, { optional: true, self: true });
-  private readonly _inputPassword$ = inject(InputPassword, { optional: true, self: true });
 
   private _errorElement: HTMLElement | null = null;
 
@@ -41,10 +34,10 @@ export class ValidateSignalFormFieldDirective implements OnDestroy {
     if (!errors || errors.length === 0) return '';
 
     const firstError = errors[0];
-    if (firstError.message) return firstError.message;
+    if (firstError.message) return String(firstError.message).translate();
 
     const fallbackFn = FormSignalValidators.DEFAULT_ERROR_MESSAGES[firstError.kind];
-    return fallbackFn ? fallbackFn(firstError) : 'Campo inválido.';
+    return fallbackFn ? fallbackFn(firstError) : 'form.error.invalid'.translate('Campo inválido.');
   }
 
   private showErrorMessage(message: string): void {

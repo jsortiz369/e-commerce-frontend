@@ -3,10 +3,11 @@ import { ButtonDesignTokens } from '@primeuix/themes/types/button';
 export const _BUTTON: ButtonDesignTokens = {
   root: {
     borderRadius: '{form.field.border.radius}',
-    gap: '0.375rem',
-    fontSize: '{form.field.font.size}',
+    roundedBorderRadius: '2rem',
+    gap: '0.5rem',
     paddingX: '{form.field.padding.x}',
     paddingY: '{form.field.padding.y}',
+    fontSize: '{form.field.font.size}',
     iconOnlyWidth: '{form.field.icon.only.width}',
     sm: {
       fontSize: '{form.field.sm.font.size}',
@@ -23,6 +24,14 @@ export const _BUTTON: ButtonDesignTokens = {
     label: {
       fontWeight: '{form.field.font.weight}',
     },
+    raisedShadow: '0 3px 1px -2px rgba(0, 0, 0, 0.2), 0 2px 2px 0 rgba(0, 0, 0, 0.14), 0 1px 5px 0 rgba(0, 0, 0, 0.12)',
+    focusRing: {
+      width: '{focus.ring.width}',
+      style: '{focus.ring.style}',
+      offset: '{focus.ring.offset}',
+    },
+    badgeSize: '1rem',
+    transitionDuration: '{form.field.transition.duration}',
   },
   colorScheme: {
     light: {
@@ -49,9 +58,9 @@ export const _BUTTON: ButtonDesignTokens = {
           borderColor: '{secondary.100}',
           hoverBorderColor: '{secondary.200}',
           activeBorderColor: '{secondary.300}',
-          color: '{secondary.contrast.color}',
-          hoverColor: '{secondary.contrast.color}',
-          activeColor: '{secondary.contrast.color}',
+          color: '{secondary.600}',
+          hoverColor: '{secondary.700}',
+          activeColor: '{secondary.800}',
           focusRing: {
             color: '{secondary.600}',
             shadow: 'none',
@@ -64,9 +73,9 @@ export const _BUTTON: ButtonDesignTokens = {
           borderColor: '{info.500}',
           hoverBorderColor: '{info.600}',
           activeBorderColor: '{info.700}',
-          color: '{info.contrast.color}',
-          hoverColor: '{info.contrast.color}',
-          activeColor: '{info.contrast.color}',
+          color: '#ffffff',
+          hoverColor: '#ffffff',
+          activeColor: '#ffffff',
           focusRing: {
             color: '{info.500}',
             shadow: 'none',
@@ -79,9 +88,9 @@ export const _BUTTON: ButtonDesignTokens = {
           borderColor: '{success.500}',
           hoverBorderColor: '{success.600}',
           activeBorderColor: '{success.700}',
-          color: '{success.contrast.color}',
-          hoverColor: '{success.contrast.color}',
-          activeColor: '{success.contrast.color}',
+          color: '#ffffff',
+          hoverColor: '#ffffff',
+          activeColor: '#ffffff',
           focusRing: {
             color: '{success.500}',
             shadow: 'none',
@@ -94,9 +103,9 @@ export const _BUTTON: ButtonDesignTokens = {
           borderColor: '{warn.500}',
           hoverBorderColor: '{warn.600}',
           activeBorderColor: '{warn.700}',
-          color: '{warn.contrast.color}',
-          hoverColor: '{warn.contrast.color}',
-          activeColor: '{warn.contrast.color}',
+          color: '#ffffff',
+          hoverColor: '#ffffff',
+          activeColor: '#ffffff',
           focusRing: {
             color: '{warn.500}',
             shadow: 'none',
@@ -109,9 +118,9 @@ export const _BUTTON: ButtonDesignTokens = {
           borderColor: '{help.500}',
           hoverBorderColor: '{help.600}',
           activeBorderColor: '{help.700}',
-          color: '{help.contrast.color}',
-          hoverColor: '{help.contrast.color}',
-          activeColor: '{help.contrast.color}',
+          color: '#ffffff',
+          hoverColor: '#ffffff',
+          activeColor: '#ffffff',
           focusRing: {
             color: '{help.500}',
             shadow: 'none',
@@ -121,32 +130,140 @@ export const _BUTTON: ButtonDesignTokens = {
           background: '{danger.500}',
           hoverBackground: '{danger.600}',
           activeBackground: '{danger.700}',
-          borderColor: '{danger.700}',
-          hoverBorderColor: '{danger.700}',
+          borderColor: '{danger.500}',
+          hoverBorderColor: '{danger.600}',
           activeBorderColor: '{danger.700}',
-          color: '{danger.contrast.color}',
-          hoverColor: '{danger.contrast.color}',
-          activeColor: '{danger.contrast.color}',
+          color: '#ffffff',
+          hoverColor: '#ffffff',
+          activeColor: '#ffffff',
           focusRing: {
             color: '{danger.500}',
             shadow: 'none',
           },
         },
         contrast: {
-          background: '{secondary.950}',
-          hoverBackground: '{secondary.900}',
-          activeBackground: '{secondary.800}',
-          borderColor: '{secondary.950}',
-          hoverBorderColor: '{secondary.900}',
-          activeBorderColor: '{secondary.800}',
-          color: '{secondary.50}',
-          hoverColor: '{secondary.100}',
-          activeColor: '{secondary.100}',
+          background: '{surface.950}',
+          hoverBackground: '{surface.900}',
+          activeBackground: '{surface.800}',
+          borderColor: '{surface.950}',
+          hoverBorderColor: '{surface.900}',
+          activeBorderColor: '{surface.800}',
+          color: '{surface.0}',
+          hoverColor: '{surface.0}',
+          activeColor: '{surface.0}',
           focusRing: {
-            color: '{secondary.950}',
+            color: '{surface.950}',
             shadow: 'none',
           },
         },
+      },
+      outlined: {
+        primary: {
+          hoverBackground: '{primary.50}',
+          activeBackground: '{primary.100}',
+          borderColor: '{primary.200}',
+          color: '{primary.color}',
+        },
+        secondary: {
+          hoverBackground: '{secondary.50}',
+          activeBackground: '{secondary.100}',
+          borderColor: '{secondary.200}',
+          color: '{secondary.500}',
+        },
+        success: {
+          hoverBackground: '{success.50}',
+          activeBackground: '{success.100}',
+          borderColor: '{success.200}',
+          color: '{success.500}',
+        },
+        info: {
+          hoverBackground: '{info.50}',
+          activeBackground: '{info.100}',
+          borderColor: '{info.200}',
+          color: '{info.500}',
+        },
+        warn: {
+          hoverBackground: '{warn.50}',
+          activeBackground: '{warn.100}',
+          borderColor: '{warn.200}',
+          color: '{warn.500}',
+        },
+        help: {
+          hoverBackground: '{help.50}',
+          activeBackground: '{help.100}',
+          borderColor: '{help.200}',
+          color: '{help.500}',
+        },
+        danger: {
+          hoverBackground: '{danger.50}',
+          activeBackground: '{danger.100}',
+          borderColor: '{danger.200}',
+          color: '{danger.500}',
+        },
+        contrast: {
+          hoverBackground: '{surface.50}',
+          activeBackground: '{surface.100}',
+          borderColor: '{surface.700}',
+          color: '{surface.950}',
+        },
+        plain: {
+          hoverBackground: '{surface.50}',
+          activeBackground: '{surface.100}',
+          borderColor: '{surface.200}',
+          color: '{surface.700}',
+        },
+      },
+      text: {
+        primary: {
+          hoverBackground: '{primary.50}',
+          activeBackground: '{primary.100}',
+          color: '{primary.color}',
+        },
+        secondary: {
+          hoverBackground: '{secondary.50}',
+          activeBackground: '{secondary.100}',
+          color: '{secondary.500}',
+        },
+        success: {
+          hoverBackground: '{success.50}',
+          activeBackground: '{success.100}',
+          color: '{success.500}',
+        },
+        info: {
+          hoverBackground: '{info.50}',
+          activeBackground: '{info.100}',
+          color: '{info.500}',
+        },
+        warn: {
+          hoverBackground: '{warn.50}',
+          activeBackground: '{warn.100}',
+          color: '{warn.500}',
+        },
+        help: {
+          hoverBackground: '{help.50}',
+          activeBackground: '{help.100}',
+          color: '{help.500}',
+        },
+        danger: {
+          hoverBackground: '{danger.50}',
+          activeBackground: '{danger.100}',
+          color: '{danger.500}',
+        },
+        contrast: {
+          hoverBackground: '{surface.50}',
+          activeBackground: '{surface.100}',
+          color: '{surface.950}',
+        },
+        plain: {
+          hoverBackground: '{surface.50}',
+          activeBackground: '{surface.100}',
+          color: '{surface.700}',
+        },
+      },
+      link: {
+        color: '{primary.color}',
+        hoverColor: '{primary.color}',
+        activeColor: '{primary.color}',
       },
     },
   },
@@ -158,6 +275,10 @@ export const _BUTTON: ButtonDesignTokens = {
 
       .ecom-button[size="large"] span {
         font-weight: ${options?.dt?.('form.field.lg.font.weight')};
+      }
+
+      .ecom-button:disabled {
+        cursor: not-allowed;
       }
     `;
   },

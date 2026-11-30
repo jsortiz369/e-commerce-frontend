@@ -27,11 +27,12 @@ export function catchApiError<T>(): OperatorFunction<T, T> {
 export class LanguageService {
   private readonly _http$ = inject(HttpClient);
   private readonly _url$ = environment.urlAdmin;
+  private readonly _resource$ = 'languages';
 
   constructor() {}
 
   public getSummary() {
-    return this._http$.get<LanguageSummaryResponse>(`${this._url$}/languages/summary`).pipe(
+    return this._http$.get<LanguageSummaryResponse>(`${this._url$}/${this._resource$}/summary`).pipe(
       map((res: LanguageSummaryResponse) => languageSummaryResponseSchema.parse(res)),
       catchApiError(),
     );
@@ -52,10 +53,18 @@ export class LanguageService {
   }
 
   public getById(id: string) {
-    return this._http$.get(`${this._url$}/languages/${id}`);
+    return this._http$.get(`${this._url$}/${this._resource$}/${id}`);
+  }
+
+  public existsCode(code: string, id?: string) {
+    let params = new HttpParams();
+    params = params.set('code', code);
+    if (id) params = params.set('id', id);
+
+    return this._http$.get(`${this._url$}/${this._resource$}/exists/`, { params });
   }
 
   public delete(id: string) {
-    return this._http$.delete(`${this._url$}/languages/${id}`).pipe(catchApiError(), delay(5000));
+    return this._http$.delete(`${this._url$}/${this._resource$}/${id}`).pipe(catchApiError(), delay(5000));
   }
 }
