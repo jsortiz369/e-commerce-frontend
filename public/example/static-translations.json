@@ -182,6 +182,8 @@
     "language.confirm.delete.accept": "Confirmar",
     "language.confirm.delete.reject": "Cancelar",
     "language.loader.delete.title": "Eliminando idioma...",
+    "language.loader.create.title": "Creando idioma...",
+    "language.loader.update.title": "Actualizando idioma...",
     "language.table.empty.filter.title": "No se encontraron resultados para",
     "language.table.empty.filter.description": "No hay idiomas que coincidan con el término buscado o los filtros aplicados. Intenta con otra búsqueda o restablece los filtros.",
     "language.table.empty.noRecords.title": "Aún no hay idiomas registrados",
@@ -217,7 +219,9 @@
     "language.form.error.nameMinLength": "El nombre debe tener al menos {min} caracteres.",
     "language.form.error.nameMaxLength": "El nombre no puede superar los {max} caracteres.",
     "language.form.error.codeRequired": "El código ISO del idioma es obligatorio.",
-    "language.form.error.codePattern": "Usa un código ISO válido (ej. es, en, pt-BR)."
+    "language.form.error.codePattern": "Usa un código ISO válido (ej. es, en, pt-BR).",
+    "language.form.error.codeExists": "Este código ya está registrado.",
+    "language.form.error.codeValidationFailed": "No se pudo validar el código."
   },
   "en": {
     "primeng.startsWith": "Starts with",
@@ -437,6 +441,8 @@
     "language.form.error.nameMinLength": "The name must be at least {min} characters.",
     "language.form.error.nameMaxLength": "The name cannot exceed {max} characters.",
     "language.form.error.codeRequired": "The language ISO code is required.",
-    "language.form.error.codePattern": "Use a valid ISO code (e.g. es, en, pt-BR)."
+    "language.form.error.codePattern": "Use a valid ISO code (e.g. es, en, pt-BR).",
+    "language.form.error.codeExists": "This code is already registered.",
+    "language.form.error.codeValidationFailed": "Could not validate the code."
   }
 }

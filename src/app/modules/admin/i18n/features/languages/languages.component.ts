@@ -94,13 +94,13 @@ export class LanguagesComponent implements OnInit {
       {
         label: 'language.table.menu.update'.translate(),
         icon: 'refresh',
-        command: () => this.update(selected),
+        command: () => selected && this.update(selected),
       },
       {
         label: 'language.table.menu.delete'.translate(),
         icon: 'trash',
         disabled: Boolean(selected?.isDefault),
-        command: () => this.delete(selected),
+        command: () => selected && this.delete(selected),
       },
     ];
   });
@@ -209,8 +209,8 @@ export class LanguagesComponent implements OnInit {
     this.formDialogVisible.set(true);
   }
 
-  private update(item?: LanguageTable | null) {
-    console.log('update', item);
+  private update(item: LanguageTable) {
+    this.formDialogVisible.set(true);
   }
 
   private delete(item?: LanguageTable | null) {

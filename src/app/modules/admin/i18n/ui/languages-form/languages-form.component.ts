@@ -1,6 +1,7 @@
-import { Component, inject, model, OnDestroy, resource, signal, viewChild } from '@angular/core';
-import { ChildFieldContext, form, FormField, required, validate, validateAsync } from '@angular/forms/signals';
+import { AfterViewInit, Component, inject, model, OnDestroy, OnInit, output, resource, Signal, signal, viewChild } from '@angular/core';
+import { AsyncValidatorOptions, ChildFieldContext, form, FormField, PathKind, required, validate, validateAsync } from '@angular/forms/signals';
 import { CommonModule } from '@angular/common';
+import { finalize, firstValueFrom } from 'rxjs';
 import { PIcon } from '@primeicons/angular/p-icon';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -20,9 +21,11 @@ import {
   requiredOnInteraction,
 } from '../../../../../shared/utils/form-signal.util';
 import { LanguageService } from '../../services/language.service';
+import { LanguageExistResponse } from '../../interfaces';
+import { LoadersSystem } from '../../../../../shared/services/loaders-system';
 
 export interface LanguageFormModel {
-  flag: File | null;
+  flag: File;
   name: string;
   code: string;
   direction: 'LTR' | 'RTL';
@@ -53,11 +56,13 @@ export interface LanguageCreatePayload extends LanguageFormModel {
   selector: 'app-languages-form',
   templateUrl: './languages-form.component.html',
 })
-export class LanguagesFormComponent implements OnDestroy {
+export class LanguagesFormComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly _languageService$ = inject(LanguageService);
+  private readonly _loadingService$ = inject(LoadersSystem);
 
   readonly visible = model.required<boolean>();
   readonly id = model<string | null>(null);
+  readonly createOrUpdate = output<void>();
 
   private readonly fileUpload = viewChild<FileUpload>('fu');
   private readonly boundInput = signal<HTMLInputElement | undefined>(undefined);
@@ -70,12 +75,12 @@ export class LanguagesFormComponent implements OnDestroy {
   ]).asReadonly();
 
   private readonly languageModel = signal<LanguageFormModel>({
-    flag: null,
+    flag: null as unknown as File,
     name: '',
     code: '',
     direction: 'LTR',
-    isVisible: true,
-    isActive: true,
+    isVisible: false,
+    isActive: false,
   });
 
   private readonly languageForm = form(this.languageModel, (schema) => {
@@ -90,11 +95,11 @@ export class LanguagesFormComponent implements OnDestroy {
     validateAsync(schema.code, { ...this.existingCodeValidator() });
   });
 
-  private readonly onFileCancel = (): void => {
-    this.languageForm.flag().markAsTouched();
-  };
-
   constructor() {}
+
+  ngOnInit(): void {
+    console.log(this.id());
+  }
 
   ngAfterViewInit(): void {
     const fuInstance = this.fileUpload();
@@ -116,11 +121,15 @@ export class LanguagesFormComponent implements OnDestroy {
     }
   }
 
+  private onFileCancel() {
+    this.languageForm.flag().markAsTouched();
+  }
+
   private onFileSelect(event: FileSelectEvent) {
     const file = event.currentFiles?.[0] ?? event.files?.[0] ?? null;
     this.languageForm.flag().markAsTouched();
     if (!file) {
-      this.languageForm.flag().value.set(null);
+      this.languageForm.flag().value.set(null as unknown as File);
       return;
     }
 
@@ -128,16 +137,61 @@ export class LanguagesFormComponent implements OnDestroy {
   }
 
   private onFileClear(): void {
-    this.languageForm.flag().value.set(null);
+    this.languageForm.flag().value.set(null as unknown as File);
   }
 
   private submit() {
     if (!this.languageForm().valid()) return;
 
-    console.log(this.languageForm().value());
+    if (this.id()) {
+      this.update();
+      return;
+    }
+
+    this.create();
   }
 
-  private validateFlag(logic: ChildFieldContext<File | null>) {
+  private create() {
+    const payload = this.languageForm().value();
+
+    this._loadingService$.showLoader({
+      action: 'general',
+      title: 'language.loader.create.title'.translate(),
+      subtitle: `${payload.name} (${payload.code})`,
+    });
+    this._languageService$
+      .create({ name: payload.name, code: payload.code, direction: payload.direction, flag: payload.flag })
+      .pipe(finalize(() => this._loadingService$.hideLoader()))
+      .subscribe({
+        next: () => {
+          this.languageForm().reset();
+          this.id.set(null);
+          this.visible.set(false);
+          this.createOrUpdate.emit();
+        },
+        error: (err) => {
+          console.error(err);
+        },
+      });
+  }
+
+  private update() {}
+
+  private toPayload(): LanguageCreatePayload {
+    const model = this.languageForm().value();
+    const formData = new FormData();
+
+    formData.append('name', model.name);
+    formData.append('code', model.code);
+    formData.append('direction', model.direction);
+    formData.append('isVisible', model.isVisible.toString());
+    formData.append('isActive', model.isActive.toString());
+
+    if (model.flag) formData.append('flag', model.flag);
+    return { ...model, formData };
+  }
+
+  private validateFlag(logic: ChildFieldContext<File>) {
     const file = logic.value();
     if (!file) return null;
 
@@ -158,32 +212,32 @@ export class LanguagesFormComponent implements OnDestroy {
     return null;
   }
 
-  private existingCodeValidator() {
+  private existingCodeValidator(): AsyncValidatorOptions<string, string, LanguageExistResponse, PathKind.Child> {
     return {
-      params: (ctx) => ctx.value().trim(),
-      debounce: 400,
-
-      factory: (params: string) =>
+      params: ({ value }) => value().trim(),
+      debounce: 500,
+      factory: (params: Signal<string | undefined>) =>
         resource({
           params,
           loader: async ({ params: code }) => {
-            if (!code) return false;
+            if (!code) return { available: true };
 
-            return await this._languageService$.existsCode(code, this.id() == null ? undefined : this.id()!);
+            const currentId = this.id();
+            return await firstValueFrom(this._languageService$.existsCode(code, currentId ?? undefined));
           },
         }),
 
-      onSuccess: (exists: boolean) =>
-        exists
+      onSuccess: ({ available }: LanguageExistResponse) =>
+        !available
           ? {
               kind: 'codeExists',
-              message: 'Este código ya está registrado.',
+              message: 'language.form.error.codeExists'.translate(),
             }
           : null,
 
       onError: () => ({
         kind: 'serverError',
-        message: 'No se pudo validar el código.',
+        message: 'language.form.error.codeValidationFailed'.translate(),
       }),
     };
   }

@@ -637,5 +637,7 @@
 @if(formDialogVisible()) {
     <app-languages-form 
         [(visible)]="formDialogVisible"
+        [id]="selectedLanguage()?.id ?? null"
+        (createOrUpdate)="refetchLanguages(); getSummary()"
     /> 
 }

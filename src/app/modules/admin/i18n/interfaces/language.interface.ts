@@ -11,6 +11,7 @@ export interface LanguageData {
   id: string;
   name: string;
   code: string;
+  direction: 'LTR' | 'RTL';
   image: string;
   isActive: boolean;
   isVisible: boolean;
@@ -45,7 +46,7 @@ export interface LanguageSummary {
 }
 
 export interface LanguagesResponse {
-  items: any[];
+  items: LanguageTable[];
   limit: number;
   page: number;
   total: number;
@@ -62,4 +63,12 @@ export interface LanguageSummaryResponse {
     name: string;
     image: string;
   };
+}
+
+export interface LanguageExistResponse {
+  available: boolean;
+}
+
+export interface LanguageCreate extends Omit<LanguageData, 'id' | 'image' | 'isActive' | 'isVisible' | 'isDefault' | 'createdAt' | 'updatedAt'> {
+  flag: File;
 }

@@ -4,9 +4,8 @@ import { catchError, delay, map, Observable, OperatorFunction, throwError } from
 import { ZodError } from 'zod';
 
 import { environment } from '../../../../../environments/environment';
-import { LanguagesParamsDataTable, LanguagesResponse, LanguageSummaryResponse } from '../interfaces';
-import { languagesResponseSchema } from '../schemas/languages';
-import { languageSummaryResponseSchema } from '../schemas/languages/language-summary.schema';
+import { LanguageCreate, LanguageExistResponse, LanguagesParamsDataTable, LanguagesResponse, LanguageSummaryResponse } from '../interfaces';
+import { languageExistResponseSchema, languagesResponseSchema, languageSummaryResponseSchema } from '../schemas/languages';
 
 export type ApiError = HttpErrorResponse | ZodError;
 export function catchApiError<T>(): OperatorFunction<T, T> {
@@ -57,14 +56,25 @@ export class LanguageService {
   }
 
   public existsCode(code: string, id?: string) {
-    let params = new HttpParams();
-    params = params.set('code', code);
+    let params = new HttpParams().set('code', code);
     if (id) params = params.set('id', id);
 
-    return this._http$.get(`${this._url$}/${this._resource$}/exists/`, { params });
+    return this._http$.get<LanguageExistResponse>(`${this._url$}/${this._resource$}/conflict/code`, { params }).pipe(
+      map((res: LanguageExistResponse) => languageExistResponseSchema.parse(res)),
+      catchApiError(),
+    );
+  }
+
+  public create(data: LanguageCreate) {
+    const formData = new FormData();
+    formData.append('name', data.name);
+    formData.append('code', data.code);
+    formData.append('flag', data.flag);
+    formData.append('direction', data.direction);
+    return this._http$.post(`${this._url$}/${this._resource$}`, formData).pipe(catchApiError());
   }
 
   public delete(id: string) {
-    return this._http$.delete(`${this._url$}/${this._resource$}/${id}`).pipe(catchApiError(), delay(5000));
+    return this._http$.delete(`${this._url$}/${this._resource$}/${id}`).pipe(catchApiError());
   }
 }
