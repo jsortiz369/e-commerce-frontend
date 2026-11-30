@@ -33,6 +33,7 @@ import { ImgFallbackDirective } from '../../../../../shared/directives/img-fallb
 import { AlertsCustomService } from '../../../../../shared/services/alerts-custom.service';
 import { LoadersSystem } from '../../../../../shared/services/loaders-system';
 import { LanguageFormComponent } from '../../ui/language-form/language-form.component';
+import { LanguageViewComponent } from '../../ui/language-view/language-view.component';
 
 @Component({
   imports: [
@@ -55,6 +56,7 @@ import { LanguageFormComponent } from '../../ui/language-form/language-form.comp
     SelectModule,
     GalleryModule,
     LanguageFormComponent,
+    LanguageViewComponent,
   ],
   selector: 'app-languages',
   templateUrl: './languages.component.html',
@@ -92,10 +94,16 @@ export class LanguagesComponent implements OnInit {
     const selected = this.selectedLanguage();
     return [
       {
+        label: 'language.table.menu.view'.translate(),
+        icon: 'eye',
+        command: () => selected && this.view(selected),
+      },
+      {
         label: 'language.table.menu.update'.translate(),
         icon: 'refresh',
         command: () => selected && this.update(selected),
       },
+      { separator: true },
       {
         label: 'language.table.menu.delete'.translate(),
         icon: 'trash',
@@ -106,6 +114,7 @@ export class LanguagesComponent implements OnInit {
   });
   private readonly imagePreviewVisible = signal<boolean>(false);
   private readonly formDialogVisible = signal<boolean>(false);
+  private readonly viewDialogVisible = signal<boolean>(false);
 
   ngOnInit(): void {
     this.getSummary();
@@ -203,6 +212,11 @@ export class LanguagesComponent implements OnInit {
   private openImagePreview(item: LanguageTable): void {
     this.selectedLanguage.set(item);
     this.imagePreviewVisible.set(true);
+  }
+
+  private view(item: LanguageTable) {
+    this.selectedLanguage.set(item);
+    this.viewDialogVisible.set(true);
   }
 
   private create() {

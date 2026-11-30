@@ -593,7 +593,12 @@
     </p-card>
 </div>
 
-<p-menu #menu [model]="itemsDataTable()" [popup]="true" styleClass="w-40">
+<p-menu 
+    #menu 
+    [model]="itemsDataTable()" 
+    [popup]="true" 
+    styleClass="w-40"
+>
     <ng-template #item let-menuItem>
         <a
             pRipple
@@ -643,4 +648,11 @@
         [id]="selectedLanguage()?.id ?? null"
         (createOrUpdate)="refetchLanguages(); getSummary()"
     /> 
+}
+
+@if(viewDialogVisible()) {
+    <app-language-view
+        [(visible)]="viewDialogVisible"
+        [id]="selectedLanguage()?.id ?? null"
+    />
 }

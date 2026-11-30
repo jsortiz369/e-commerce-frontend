@@ -1,24 +1,11 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { catchError, delay, map, Observable, OperatorFunction, throwError } from 'rxjs';
+import { catchError, map, Observable, OperatorFunction, throwError } from 'rxjs';
 import { ZodError } from 'zod';
 
 import { environment } from '../../../../../environments/environment';
-import {
-  LanguageByIdResponse,
-  LanguageCreate,
-  LanguageExistResponse,
-  LanguagesParamsDataTable,
-  LanguagesResponse,
-  LanguageSummaryResponse,
-  LanguageUpdate,
-} from '../interfaces';
-import {
-  languageByIdResponseSchema,
-  languageExistResponseSchema,
-  languagesResponseSchema,
-  languageSummaryResponseSchema,
-} from '../schemas/languages';
+import * as IL from '../interfaces';
+import * as schemas from '../schemas/languages';
 
 export type ApiError = HttpErrorResponse | ZodError;
 export function catchApiError<T>(): OperatorFunction<T, T> {
@@ -44,13 +31,13 @@ export class LanguageService {
   constructor() {}
 
   public getSummary() {
-    return this._http$.get<LanguageSummaryResponse>(`${this._url$}/${this._resource$}/summary`).pipe(
-      map((res: LanguageSummaryResponse) => languageSummaryResponseSchema.parse(res)),
+    return this._http$.get<IL.LanguageSummaryResponse>(`${this._url$}/${this._resource$}/summary`).pipe(
+      map((res: IL.LanguageSummaryResponse) => schemas.languageSummaryResponseSchema.parse(res)),
       catchApiError(),
     );
   }
 
-  public getAll(params: LanguagesParamsDataTable) {
+  public getAll(params: IL.LanguagesParamsDataTable) {
     let paramsFilter = new HttpParams();
     if (params.limit !== undefined) paramsFilter = paramsFilter.set('limit', params.limit);
     if (params.page !== undefined) paramsFilter = paramsFilter.set('page', params.page);
@@ -58,15 +45,15 @@ export class LanguageService {
     if (params.sortOrder !== undefined) paramsFilter = paramsFilter.set('sortOrder', params.sortOrder);
     if (params.filters !== undefined) paramsFilter = paramsFilter.set('filters', JSON.stringify(params.filters));
 
-    return this._http$.get<LanguagesResponse>(`${this._url$}/languages`, { params: paramsFilter }).pipe(
-      map((res: LanguagesResponse) => languagesResponseSchema.parse(res)),
+    return this._http$.get<IL.LanguagesResponse>(`${this._url$}/languages`, { params: paramsFilter }).pipe(
+      map((res: IL.LanguagesResponse) => schemas.languagesResponseSchema.parse(res)),
       catchApiError(),
     );
   }
 
   public getById(id: string) {
-    return this._http$.get<LanguageByIdResponse>(`${this._url$}/${this._resource$}/${id}`).pipe(
-      map((res: LanguageByIdResponse) => languageByIdResponseSchema.parse(res)),
+    return this._http$.get<IL.LanguageByIdResponse>(`${this._url$}/${this._resource$}/${id}`).pipe(
+      map((res: IL.LanguageByIdResponse) => schemas.languageByIdResponseSchema.parse(res)),
       catchApiError(),
     );
   }
@@ -75,13 +62,13 @@ export class LanguageService {
     let params = new HttpParams().set('code', code);
     if (id) params = params.set('id', id);
 
-    return this._http$.get<LanguageExistResponse>(`${this._url$}/${this._resource$}/conflict/code`, { params }).pipe(
-      map((res: LanguageExistResponse) => languageExistResponseSchema.parse(res)),
+    return this._http$.get<IL.LanguageExistResponse>(`${this._url$}/${this._resource$}/conflict/code`, { params }).pipe(
+      map((res: IL.LanguageExistResponse) => schemas.languageExistResponseSchema.parse(res)),
       catchApiError(),
     );
   }
 
-  public create(data: LanguageCreate) {
+  public create(data: IL.LanguageCreate) {
     const formData = new FormData();
     formData.append('name', data.name);
     formData.append('code', data.code);
@@ -90,7 +77,7 @@ export class LanguageService {
     return this._http$.post(`${this._url$}/${this._resource$}`, formData).pipe(catchApiError());
   }
 
-  public update(id: string, data: LanguageUpdate) {
+  public update(id: string, data: IL.LanguageUpdate) {
     const formData = new FormData();
     formData.append('name', data.name);
     formData.append('code', data.code);
@@ -99,7 +86,7 @@ export class LanguageService {
     formData.append('isActive', String(data.isActive));
     if (data.flag && data.flag instanceof File) formData.append('flag', data.flag);
 
-    return this._http$.put(`${this._url$}/${this._resource$}/${id}`, formData).pipe(catchApiError(), delay(5000));
+    return this._http$.put(`${this._url$}/${this._resource$}/${id}`, formData).pipe(catchApiError());
   }
 
   public delete(id: string) {

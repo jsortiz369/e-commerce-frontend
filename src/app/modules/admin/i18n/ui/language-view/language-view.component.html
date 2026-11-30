@@ -1,1 +1,176 @@
-<p>language-view works!</p>
+<p-dialog
+    [(visible)]="visible"
+    [modal]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [header]="'language.view.header'.translate()"
+    [style]="{ width: '31rem' }"
+    [breakpoints]="{ '640px': '95vw' }"
+    (onHide)="closeDialog()"
+>
+    @if (loading()) {
+        <div class="flex flex-col gap-4 pt-1">
+            <div class="flex items-center gap-4 rounded-xl border border-surface-200/80 dark:border-surface-800 bg-surface-50/60 dark:bg-surface-900/50 p-3.5">
+                <p-skeleton width="5rem" height="3.5rem" borderRadius="0.5rem" />
+                <div class="flex flex-1 flex-col gap-2">
+                    <p-skeleton width="9rem" height="1.15rem" borderRadius="0.25rem" />
+                    <div class="flex items-center gap-2">
+                        <p-skeleton width="3.5rem" height="1.25rem" borderRadius="0.375rem" />
+                        <p-skeleton width="3.5rem" height="1.25rem" borderRadius="0.375rem" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <p-skeleton width="100%" height="4.25rem" borderRadius="0.75rem" />
+                <p-skeleton width="100%" height="4.25rem" borderRadius="0.75rem" />
+                <p-skeleton width="100%" height="4.25rem" borderRadius="0.75rem" />
+                <p-skeleton width="100%" height="4.25rem" borderRadius="0.75rem" />
+            </div>
+
+            <p-skeleton width="100%" height="4.5rem" borderRadius="0.75rem" />
+        </div>
+    } @else if (language(); as item) {
+        <div class="flex flex-col gap-3.5 pt-1">
+            <!-- Encabezado con Bandera, Nombre y Código -->
+            <div class="flex items-center gap-4 rounded-xl border border-surface-200/80 dark:border-surface-800 bg-surface-50/60 dark:bg-surface-900/50 p-3.5">
+                <div class="relative flex h-14 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-surface-200 dark:border-surface-700 bg-surface-100 dark:bg-surface-800 shadow-xs">
+                    <img
+                        [appImgFallback]="item.image"
+                        appImgFallbackDefault="imgs/flags/default.webp"
+                        [alt]="item.name"
+                        class="h-full w-full object-cover"
+                    />
+                </div>
+
+                <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="truncate text-base font-bold tracking-tight text-surface-900 dark:text-surface-0">
+                            {{ item.name }}
+                        </span>
+                        @if (item.isDefault) {
+                            <p-badge [value]="'language.badge.default'.translate()" severity="success" size="small" />
+                        }
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <p-tag
+                            [value]="item.code"
+                            [severity]="item.isDefault ? 'info' : 'secondary'"
+                            [rounded]="false"
+                        />
+                        <p-tag
+                            [value]="item.direction || 'LTR'"
+                            [severity]="item.direction === 'RTL' ? 'warn' : 'info'"
+                            [rounded]="true"
+                        />
+                        <p-tag
+                            [value]="item.isActive ? 'language.status.active'.translate() : 'language.status.inactive'.translate()"
+                            [severity]="item.isActive ? 'success' : 'secondary'"
+                            [rounded]="true"
+                        />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tarjetas de propiedades del idioma -->
+            <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div class="flex flex-col gap-1 rounded-xl border border-surface-200/80 dark:border-surface-800 p-3">
+                    <span class="text-[11px] font-medium text-surface-500 dark:text-surface-400">
+                        {{ 'language.form.code.label'.translate() }}
+                    </span>
+                    <div class="flex items-center gap-2">
+                        <svg pIcon="globe" [size]="15" class="text-primary shrink-0"></svg>
+                        <span class="text-xs font-semibold text-surface-900 dark:text-surface-0">
+                            {{ item.code }}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-1 rounded-xl border border-surface-200/80 dark:border-surface-800 p-3">
+                    <span class="text-[11px] font-medium text-surface-500 dark:text-surface-400">
+                        {{ 'language.form.direction.title'.translate() }}
+                    </span>
+                    <div class="flex items-center gap-2">
+                        <svg pIcon="align-left" [size]="15" class="text-primary shrink-0"></svg>
+                        <span class="text-xs font-semibold text-surface-900 dark:text-surface-0">
+                            {{ item.direction === 'RTL' ? 'language.view.direction.rtl'.translate() : 'language.view.direction.ltr'.translate() }}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-1 rounded-xl border border-surface-200/80 dark:border-surface-800 p-3">
+                    <span class="text-[11px] font-medium text-surface-500 dark:text-surface-400">
+                        {{ 'language.form.visible.title'.translate() }}
+                    </span>
+                    <div class="flex items-center gap-2">
+                        <span
+                            class="size-2 shrink-0 rounded-full"
+                            [ngClass]="item.isVisible ? 'bg-success' : 'bg-surface-500'"
+                        ></span>
+                        <span class="text-xs font-semibold text-surface-900 dark:text-surface-0">
+                            {{ item.isVisible ? 'language.visible.active'.translate() : 'language.visible.inactive'.translate() }}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-1 rounded-xl border border-surface-200/80 dark:border-surface-800 p-3">
+                    <span class="text-[11px] font-medium text-surface-500 dark:text-surface-400">
+                        {{ 'language.table.column.status'.translate() }}
+                    </span>
+                    <div class="flex items-center gap-2">
+                        <span
+                            class="size-2 shrink-0 rounded-full"
+                            [ngClass]="item.isActive ? 'bg-success' : 'bg-surface-500'"
+                        ></span>
+                        <span class="text-xs font-semibold text-surface-900 dark:text-surface-0">
+                            {{ item.isActive ? 'language.status.active'.translate() : 'language.status.inactive'.translate() }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Metadatos: Fechas -->
+            @if (item.createdAt || item.updatedAt) {
+                <div class="flex flex-col gap-2 rounded-xl border border-surface-200/80 dark:border-surface-800 bg-surface-50/50 dark:bg-surface-900/40 p-3">
+                    @if (item.createdAt) {
+                        <div class="flex items-center justify-between gap-2 text-xs">
+                            <span class="text-surface-500 dark:text-surface-400">{{ 'language.table.column.createdAt'.translate() }}</span>
+                            <span class="font-medium text-surface-800 dark:text-surface-200">
+                                {{ item.createdAt | localizedDate }}
+                            </span>
+                        </div>
+                    }
+
+                    @if (item.createdAt && item.updatedAt) {
+                        <div class="h-px bg-surface-200/70 dark:bg-surface-800"></div>
+                    }
+
+                    @if (item.updatedAt) {
+                        <div class="flex items-center justify-between gap-2 text-xs">
+                            <span class="text-surface-500 dark:text-surface-400">{{ 'language.table.column.updatedAt'.translate() }}</span>
+                            <span class="font-medium text-surface-800 dark:text-surface-200">
+                                {{ item.updatedAt | localizedDate }}
+                            </span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+
+    <ng-template #footer>
+        <div class="flex w-full items-center justify-end pt-1">
+            <button
+                type="button"
+                pButton
+                raised
+                variant="outlined"
+                severity="secondary"
+                (click)="closeDialog()"
+            >
+                <span>{{ 'language.view.action.close'.translate() }}</span>
+            </button>
+        </div>
+    </ng-template>
+</p-dialog>
