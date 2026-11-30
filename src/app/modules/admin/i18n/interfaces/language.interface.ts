@@ -20,7 +20,13 @@ export interface LanguageData {
   updatedAt: Date;
 }
 
-export interface LanguageTable extends Omit<LanguageData, 'isVisible'> {}
+export interface LanguageTable extends LanguageData {}
+
+export interface LanguageByIdResponse extends Omit<LanguageData, 'isDefault' | 'createdAt' | 'updatedAt'> {
+  isDefault?: boolean;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
 
 export interface LanguagesParamsDataTable {
   sortBy: 'code' | 'name' | 'status' | 'createdAt';
@@ -71,4 +77,8 @@ export interface LanguageExistResponse {
 
 export interface LanguageCreate extends Omit<LanguageData, 'id' | 'image' | 'isActive' | 'isVisible' | 'isDefault' | 'createdAt' | 'updatedAt'> {
   flag: File;
+}
+
+export interface LanguageUpdate extends Omit<LanguageData, 'id' | 'image' | 'isDefault' | 'createdAt' | 'updatedAt'> {
+  flag?: File | null;
 }

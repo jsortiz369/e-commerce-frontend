@@ -456,7 +456,10 @@
 
                         <td>
                             <div class="flex items-center gap-3 py-0.5">
-                                <div class="w-10 cursor-pointer hover:opacity-40 transition-opacity" (click)="openImagePreview(item)">
+                                <div 
+                                    class="w-10" (click)="item.image && openImagePreview(item)"
+                                    [ngClass]="{'cursor-pointer hover:opacity-40 transition-opacity': !!item.image}"
+                                >
                                     <img 
                                         [appImgFallback]="item.image"
                                         appImgFallbackDefault="imgs/flags/default.webp"
@@ -605,7 +608,7 @@
     </ng-template>
 </p-menu>
 
-@if (imagePreviewVisible() && selectedLanguage()) {
+@if (imagePreviewVisible() && selectedLanguage() && selectedLanguage()?.image) {
     <p-gallery
         [fullscreen]="true"
         (onFullscreenChange)="imagePreviewVisible.set($event); selectedLanguage.set(null)"
@@ -635,7 +638,7 @@
 }
 
 @if(formDialogVisible()) {
-    <app-languages-form 
+    <app-language-form 
         [(visible)]="formDialogVisible"
         [id]="selectedLanguage()?.id ?? null"
         (createOrUpdate)="refetchLanguages(); getSummary()"

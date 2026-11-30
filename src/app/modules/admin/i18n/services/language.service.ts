@@ -4,8 +4,21 @@ import { catchError, delay, map, Observable, OperatorFunction, throwError } from
 import { ZodError } from 'zod';
 
 import { environment } from '../../../../../environments/environment';
-import { LanguageCreate, LanguageExistResponse, LanguagesParamsDataTable, LanguagesResponse, LanguageSummaryResponse } from '../interfaces';
-import { languageExistResponseSchema, languagesResponseSchema, languageSummaryResponseSchema } from '../schemas/languages';
+import {
+  LanguageByIdResponse,
+  LanguageCreate,
+  LanguageExistResponse,
+  LanguagesParamsDataTable,
+  LanguagesResponse,
+  LanguageSummaryResponse,
+  LanguageUpdate,
+} from '../interfaces';
+import {
+  languageByIdResponseSchema,
+  languageExistResponseSchema,
+  languagesResponseSchema,
+  languageSummaryResponseSchema,
+} from '../schemas/languages';
 
 export type ApiError = HttpErrorResponse | ZodError;
 export function catchApiError<T>(): OperatorFunction<T, T> {
@@ -52,7 +65,10 @@ export class LanguageService {
   }
 
   public getById(id: string) {
-    return this._http$.get(`${this._url$}/${this._resource$}/${id}`);
+    return this._http$.get<LanguageByIdResponse>(`${this._url$}/${this._resource$}/${id}`).pipe(
+      map((res: LanguageByIdResponse) => languageByIdResponseSchema.parse(res)),
+      catchApiError(),
+    );
   }
 
   public existsCode(code: string, id?: string) {
@@ -72,6 +88,18 @@ export class LanguageService {
     formData.append('flag', data.flag);
     formData.append('direction', data.direction);
     return this._http$.post(`${this._url$}/${this._resource$}`, formData).pipe(catchApiError());
+  }
+
+  public update(id: string, data: LanguageUpdate) {
+    const formData = new FormData();
+    formData.append('name', data.name);
+    formData.append('code', data.code);
+    formData.append('direction', data.direction);
+    formData.append('isVisible', String(data.isVisible));
+    formData.append('isActive', String(data.isActive));
+    if (data.flag && data.flag instanceof File) formData.append('flag', data.flag);
+
+    return this._http$.put(`${this._url$}/${this._resource$}/${id}`, formData).pipe(catchApiError(), delay(5000));
   }
 
   public delete(id: string) {

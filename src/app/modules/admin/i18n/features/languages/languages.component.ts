@@ -8,7 +8,7 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { TableModule, TableLazyLoadEvent, Table } from 'primeng/table';
 import { Badge } from 'primeng/badge';
 import { Tag } from 'primeng/tag';
-import { MenuItem, MenuItemCommandEvent } from 'primeng/api';
+import { MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { MenuModule } from 'primeng/menu';
 import { InputTextModule } from 'primeng/inputtext';
@@ -32,7 +32,7 @@ import { LocalizedDatePipe } from '../../../../../shared/pipes/localized-date.pi
 import { ImgFallbackDirective } from '../../../../../shared/directives/img-fallback.directive';
 import { AlertsCustomService } from '../../../../../shared/services/alerts-custom.service';
 import { LoadersSystem } from '../../../../../shared/services/loaders-system';
-import { LanguagesFormComponent } from '../../ui/languages-form/languages-form.component';
+import { LanguageFormComponent } from '../../ui/language-form/language-form.component';
 
 @Component({
   imports: [
@@ -54,7 +54,7 @@ import { LanguagesFormComponent } from '../../ui/languages-form/languages-form.c
     TooltipModule,
     SelectModule,
     GalleryModule,
-    LanguagesFormComponent,
+    LanguageFormComponent,
   ],
   selector: 'app-languages',
   templateUrl: './languages.component.html',
@@ -206,10 +206,12 @@ export class LanguagesComponent implements OnInit {
   }
 
   private create() {
+    this.selectedLanguage.set(null);
     this.formDialogVisible.set(true);
   }
 
   private update(item: LanguageTable) {
+    this.selectedLanguage.set(item);
     this.formDialogVisible.set(true);
   }
 

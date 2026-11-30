@@ -395,6 +395,8 @@
     "language.confirm.delete.accept": "Confirm",
     "language.confirm.delete.reject": "Cancel",
     "language.loader.delete.title": "Deleting language...",
+    "language.loader.create.title": "Creating language...",
+    "language.loader.update.title": "Updating language...",
     "loader.default.title": "Processing request...",
     "language.table.empty.filter.title": "No results found for",
     "language.table.empty.filter.description": "No languages match your search query or applied filters. Try another search or reset the filters.",

@@ -1,0 +1,313 @@
+<p-dialog
+    [(visible)]="visible"
+    [modal]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [header]="id() ? 'language.form.header.edit'.translate() : 'language.form.header.create'.translate()"
+    [style]="{ width: '32rem' }"
+    [breakpoints]="{ '640px': '95vw' }"
+    (onHide)="closeDialog()"
+>
+    @if (loadingDetail()) {
+        <div class="flex flex-col gap-4 pt-1">
+            <p-skeleton width="100%" height="2.35rem" borderRadius="0.5rem" />
+
+            <div class="flex flex-col items-center gap-2">
+                <div class="flex w-full items-center justify-between">
+                    <p-skeleton width="9rem" height="0.875rem" borderRadius="0.25rem" />
+                    <p-skeleton width="8rem" height="0.75rem" borderRadius="0.25rem" />
+                </div>
+                <p-skeleton width="16rem" height="10rem" borderRadius="0.75rem" />
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                <div class="flex flex-col gap-1.5 sm:col-span-7">
+                    <p-skeleton width="7rem" height="0.875rem" borderRadius="0.25rem" />
+                    <p-skeleton width="100%" height="2.25rem" borderRadius="0.5rem" />
+                </div>
+                <div class="flex flex-col gap-1.5 sm:col-span-5">
+                    <p-skeleton width="5rem" height="0.875rem" borderRadius="0.25rem" />
+                    <p-skeleton width="100%" height="2.25rem" borderRadius="0.5rem" />
+                </div>
+            </div>
+
+            <p-skeleton width="100%" height="8.5rem" borderRadius="0.75rem" />
+        </div>
+    } @else {
+        <div class="flex flex-col gap-4 pt-1">
+            <p-message severity="info" variant="outlined" size="small">
+                {{ 'language.form.requiredNotice'.translate() }} (<strong class="text-danger-600">*</strong>).
+            </p-message>
+
+            <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between">
+                    <label class="text-xs font-semibold text-surface-700 dark:text-surface-200">
+                        {{ 'language.form.flag.label'.translate() }} <span class="text-danger-600">*</span>
+                    </label>
+                    <span class="text-[11px] text-surface-500 dark:text-surface-400">
+                        {{ acceptedFormatsLabel() }} - {{ 'language.form.flag.maxSize'.translate() }}
+                    </span>
+                </div>
+
+                <p-fileupload
+                    #fu
+                    mode="advanced"
+                    accept="image/*"
+                    [maxFileSize]="maxFileSize"
+                    [customUpload]="true"
+                    [showUploadButton]="false"
+                    [showCancelButton]="false"
+                    (onSelect)="onFileSelect($event)"
+                    (onClear)="onFileClear()"
+                    [pt]="{
+                        root: { class: ' border-0! bg-transparent! p-0! w-64!' },
+                        header: { class: 'hidden! p-0! border-0!' },
+                        content: { class: 'p-0! border-0! bg-transparent! w-64!' }
+                    }"
+                    class="justify-items-center!"
+                >
+                    <ng-template #header let-chooseCallback="chooseCallback">
+                        <span class="hidden" (click)="chooseCallback()"></span>
+                    </ng-template>
+                    
+                    <ng-template 
+                        #content
+                        let-chooseCallback="chooseCallback" 
+                        let-clearCallback="clearCallback"
+                        let-files
+                    >
+                        @if (files.length > 0) {
+                            <div class="group h-40 relative flex place-content-center rounded-xl border-2 border-dashed bg-primary-50/30 dark:bg-primary-950/20 transition-all border-surface-300 dark:border-surface-700 hover:border-primary hover:bg-primary-50/25 dark:hover:border-primary-400 dark:hover:bg-primary-950/20">
+                                @for (file of files; track $index; let i = $index) {
+                                    <img
+                                        [src]="file.objectURL"
+                                        [alt]="file.name"
+                                        class="size-full inset-0 rounded-xl object-cover"
+                                    />
+                                }
+
+                                <div class="absolute top-0 -left-9 gap-1">
+                                    <button
+                                        type="button"
+                                        pButton
+                                        size="small"
+                                        severity="primary"
+                                        [attr.aria-label]="'language.form.flag.changeAria'.translate()"
+                                        (click)="chooseCallback()"
+                                        iconOnly
+                                    >
+                                        <svg pIcon="refresh" [size]="15"></svg>
+                                    </button>
+                                </div>
+
+                                <div class="absolute top-10 -left-9 gap-1">
+                                    <button
+                                        type="button"
+                                        pButton
+                                        iconOnly
+                                        size="small"
+                                        severity="danger"
+                                        [attr.aria-label]="'language.form.flag.removeAria'.translate()"
+                                        (click)="clearCallback();"
+                                    >
+                                        <svg pIcon="trash" [size]="14"></svg>
+                                    </button>
+                                </div>
+                            </div>
+                        }
+                    </ng-template>
+
+                    <ng-template #empty>
+                        @if (existingImageUrl(); as currentImage) {
+                            <div class="group h-40 relative flex place-content-center rounded-xl border-2 border-dashed bg-primary-50/30 dark:bg-primary-950/20 transition-all border-surface-300 dark:border-surface-700 hover:border-primary hover:bg-primary-50/25 dark:hover:border-primary-400 dark:hover:bg-primary-950/20">
+                                <img
+                                    [appImgFallback]="currentImage"
+                                    appImgFallbackDefault="imgs/flags/default.webp"
+                                    [alt]="languageForm.name().value()"
+                                    class="size-full inset-0 rounded-xl object-cover"
+                                />
+
+                                <div class="absolute top-0 -left-9 gap-1">
+                                    <button
+                                        type="button"
+                                        pButton
+                                        size="small"
+                                        severity="primary"
+                                        [attr.aria-label]="'language.form.flag.changeAria'.translate()"
+                                        (click)="fu.choose()"
+                                        iconOnly
+                                    >
+                                        <svg pIcon="refresh" [size]="15"></svg>
+                                    </button>
+                                </div>
+
+                                <div class="absolute top-10 -left-9 gap-1">
+                                    <button
+                                        type="button"
+                                        pButton
+                                        iconOnly
+                                        size="small"
+                                        severity="danger"
+                                        [attr.aria-label]="'language.form.flag.removeAria'.translate()"
+                                        (click)="removeExistingImage()"
+                                    >
+                                        <svg pIcon="trash" [size]="14"></svg>
+                                    </button>
+                                </div>
+                            </div>
+                        } @else {
+                            <div
+                                class="h-40 group place-content-center cursor-pointer rounded-xl border-2 border-dashed p-1.5 text-center transition-all duration-20 hover:border-primary hover:bg-primary-50/25 dark:hover:border-primary-400 dark:hover:bg-primary-950/20"
+                                (click)="fu.choose()"
+                                [ngClass]="{
+                                    'border-danger-500 dark:border-danger-400': languageForm.flag().touched() && languageForm.flag().invalid(),
+                                    'border-surface-300 dark:border-surface-700': !languageForm.flag().touched(),
+                                }"
+                            >
+                                <div class="mx-auto flex flex-col items-center justify-center gap-2">
+                                    <div class="flex size-11 items-center justify-center rounded-xl border border-primary-200/70 dark:border-primary-800/70 bg-primary-50 dark:bg-primary-950/60 text-primary transition-transform duration-200 group-hover:scale-105">
+                                        <svg pIcon="image" [size]="20"></svg>
+                                    </div>
+
+                                    <div class="flex flex-col gap-0.5">
+                                        <span class="text-xs font-semibold text-surface-800 dark:text-surface-100">
+                                            {{ 'language.form.flag.dropzoneTitle'.translate() }}
+                                        </span>
+                                        <span class="text-[11px] text-surface-500 dark:text-surface-400">
+                                            {{ 'language.form.flag.dropzoneRatio'.translate() }}
+                                        </span>
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        pButton
+                                        size="small"
+                                        severity="secondary"
+                                        variant="outlined"
+                                        class="mt-1 pointer-events-none"
+                                    >
+                                        <svg pIcon="upload" [size]="13"></svg>
+                                        <span>{{ 'language.form.flag.chooseButton'.translate() }}</span>
+                                    </button>
+                                </div>
+                            </div>
+                        }
+                    </ng-template>
+                </p-fileupload>
+                
+                <div class="flex justify-center">
+                    @if (languageForm.flag().touched()) {
+                        @for (error of languageForm.flag().errors(); track error.kind) {
+                            <small class="text-danger text-xs">
+                                {{ error.message }}
+                            </small>
+                        }
+                    }
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                <div class="flex flex-col sm:col-span-7">
+                    <label for="lang-name" class="text-xs font-semibold text-surface-700 dark:text-surface-200">
+                        {{ 'language.form.name.label'.translate() }} <span class="text-danger-600">*</span>
+                    </label>
+                    <p-iconfield>
+                        <p-inputicon>
+                            <svg pIcon="search" [size]="13"></svg>
+                        </p-inputicon>
+                        <input 
+                            id="lang-name"
+                            pInputText
+                            type="text"
+                            [placeholder]="'language.form.name.placeholder'.translate()"
+                            class="w-full"
+                            [formField]="languageForm.name"
+                        />
+                    </p-iconfield>
+                </div>
+
+                <div class="flex flex-col sm:col-span-5">
+                    <label for="lang-code" class="text-xs font-semibold text-surface-700 dark:text-surface-200">
+                        {{ 'language.form.code.label'.translate() }} <span class="text-danger-600">*</span>
+                    </label>
+                    <p-iconfield>
+                        <p-inputicon>
+                            <svg pIcon="search" [size]="13"></svg>
+                        </p-inputicon>
+                        <input 
+                            id="lang-code"
+                            pInputText
+                            type="text"
+                            [placeholder]="'language.form.code.placeholder'.translate()"
+                            class="w-full"
+                            [formField]="languageForm.code"
+                        />
+                    </p-iconfield>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-2.5 rounded-xl border border-surface-200/80 dark:border-surface-800 bg-surface-50/60 dark:bg-surface-900/50 p-3.5">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="flex flex-col">
+                        <span class="text-xs font-semibold text-surface-800 dark:text-surface-100">{{ 'language.form.direction.title'.translate() }}</span>
+                        <span class="text-[11px] text-surface-500 dark:text-surface-400">{{ 'language.form.direction.description'.translate() }}</span>
+                    </div>
+                    <p-selectbutton
+                        [options]="directionOptions()"
+                        [formField]="languageForm.direction"
+                        optionLabel="label"
+                        optionValue="value"
+                        [allowEmpty]="false"
+                    />
+                </div>
+
+                @if(id() !== null) {
+                    <div class="h-px bg-surface-200/70 dark:bg-surface-800"></div>
+        
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="flex flex-col">
+                            <span class="text-xs font-semibold text-surface-800 dark:text-surface-100">{{ 'language.form.visible.title'.translate() }}</span>
+                            <span class="text-[11px] text-surface-500 dark:text-surface-400">{{ 'language.form.visible.description'.translate() }}</span>
+                        </div>
+                        <p-toggleswitch [formField]="languageForm.isVisible" />
+                    </div>
+        
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="flex flex-col">
+                            <span class="text-xs font-semibold text-surface-800 dark:text-surface-100">{{ 'language.form.active.title'.translate() }}</span>
+                            <span class="text-[11px] text-surface-500 dark:text-surface-400">{{ 'language.form.active.description'.translate() }}</span>
+                        </div>
+                        <p-toggleswitch [formField]="languageForm.isActive" />
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    <ng-template #footer>
+        <div class="flex w-full items-center justify-end gap-2 pt-1">
+            <button
+                type="button"
+                pButton
+                raised
+                variant="outlined"
+                severity="secondary"
+                (click)="closeDialog()"
+            >
+                <span>{{ 'language.form.action.cancel'.translate() }}</span>
+            </button>
+
+            <button
+                type="button"
+                pButton
+                raised
+                severity="primary"
+                [disabled]="loadingDetail() || !languageForm().valid()"
+                (click)="submit()"
+            >
+                <svg pIcon="check" [size]="14"></svg>
+                <span>{{ 'language.form.action.save'.translate() }}</span>
+            </button>
+        </div>
+    </ng-template>
+</p-dialog>
