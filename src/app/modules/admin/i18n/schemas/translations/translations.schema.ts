@@ -10,10 +10,17 @@ import type {
 
 const translationLanguageRefSchema = z
   .object({
-    id: z.string().optional(),
+    id: z.string(),
     name: z.string(),
-    code: z.string().optional(),
+    code: z.string(),
     image: z.string().default(''),
+  })
+  .strict();
+
+export const translationKeySelectOptionSchema: z.ZodType<TranslationKeySelectOption> = z
+  .object({
+    id: z.string(),
+    key: z.string(),
   })
   .strict();
 
@@ -22,9 +29,9 @@ export const translationDatatableSchema: z.ZodType<TranslationTable> = z
     id: z.string(),
     value: z.string(),
     translationKey: z.string(),
-    language: translationLanguageRefSchema,
-    createdAt: z.coerce.date().optional(),
-    updatedAt: z.coerce.date().optional(),
+    language: translationLanguageRefSchema.pick({ name: true, image: true }).strict(),
+    createdAt: z.coerce.date(),
+    updatedAt: z.coerce.date(),
   })
   .strict();
 
@@ -42,19 +49,10 @@ export const translationByIdResponseSchema: z.ZodType<TranslationByIdResponse> =
   .object({
     id: z.string(),
     value: z.string(),
-    translationKey: z.string().optional(),
-    translationKeyId: z.string().optional(),
-    languageId: z.string().optional(),
+    translationKey: translationKeySelectOptionSchema,
     language: translationLanguageRefSchema.optional(),
-    createdAt: z.coerce.date().optional(),
-    updatedAt: z.coerce.date().optional(),
-  })
-  .strict();
-
-export const translationKeySelectOptionSchema: z.ZodType<TranslationKeySelectOption> = z
-  .object({
-    id: z.string(),
-    key: z.string(),
+    createdAt: z.coerce.date(),
+    updatedAt: z.coerce.date(),
   })
   .strict();
 

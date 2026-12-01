@@ -1,7 +1,7 @@
 export interface TranslationLanguageRef {
-  id?: string;
+  id: string;
   name: string;
-  code?: string;
+  code: string;
   image: string;
 }
 
@@ -9,20 +9,18 @@ export interface TranslationTable {
   id: string;
   value: string;
   translationKey: string;
-  language: TranslationLanguageRef;
-  createdAt?: Date;
-  updatedAt?: Date;
+  language: Pick<TranslationLanguageRef, 'name' | 'image'>;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface TranslationByIdResponse {
   id: string;
   value: string;
-  translationKey?: string;
-  translationKeyId?: string;
-  languageId?: string;
+  translationKey: TranslationKeySelectOption;
   language?: TranslationLanguageRef;
-  createdAt?: Date;
-  updatedAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface TranslationsParamsDataTable {

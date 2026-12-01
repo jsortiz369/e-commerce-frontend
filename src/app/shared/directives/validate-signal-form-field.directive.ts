@@ -1,6 +1,6 @@
-import { Directive, effect, ElementRef, inject, OnDestroy, Renderer2 } from '@angular/core';
+import { ComponentRef, Directive, effect, ElementRef, inject, OnDestroy, Renderer2, ViewContainerRef } from '@angular/core';
 import { FormField } from '@angular/forms/signals';
-
+import { Message } from 'primeng/message';
 
 import FormSignalValidators from '../utils/form-signal.util';
 
@@ -11,9 +11,10 @@ export class ValidateSignalFormFieldDirective implements OnDestroy {
   private readonly _nativeFormField$ = inject(FormField, { self: true });
   private readonly _el$ = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly _renderer$ = inject(Renderer2);
+  private readonly _vcr$ = inject(ViewContainerRef);
 
-
-  private _errorElement: HTMLElement | null = null;
+  private _messageRef: ComponentRef<Message> | null = null;
+  private _errorTextNode: Text | null = null;
 
   constructor() {
     effect(() => {
@@ -46,38 +47,51 @@ export class ValidateSignalFormFieldDirective implements OnDestroy {
       return;
     }
 
-    if (!this._errorElement) {
-      this._errorElement = this._renderer$.createElement('small');
-      this._renderer$.addClass(this._errorElement, 'p-error');
-      this._renderer$.addClass(this._errorElement, 'block');
-      this._renderer$.setStyle(this._errorElement, 'color', 'var(--p-message-error-simple-color, #ef4444)');
-      this._renderer$.setStyle(this._errorElement, 'font-size', 'var(--text-sm)');
+    if (!this._messageRef) {
+      const textNode: Text = this._renderer$.createText(message);
+      this._errorTextNode = textNode;
+      this._messageRef = this._vcr$.createComponent(Message, {
+        projectableNodes: [[textNode]],
+      });
 
+      this._messageRef.setInput('severity', 'error');
+      this._messageRef.setInput('size', 'small');
+      this._messageRef.setInput('variant', 'simple');
+
+      const messageEl = this._messageRef.location.nativeElement as HTMLElement;
       const host = this._el$.nativeElement;
       const wrapper = host.closest('p-floatlabel, p-inputgroup, p-iconfield');
-      const anchorElement = wrapper ?? host;
-      const parent = this._renderer$.parentNode(anchorElement);
 
-      if (parent) {
-        const nextSibling = this._renderer$.nextSibling(anchorElement);
-        if (nextSibling) {
-          this._renderer$.insertBefore(parent, this._errorElement, nextSibling);
-        } else {
-          this._renderer$.appendChild(parent, this._errorElement);
+      if (wrapper) {
+        const parent = this._renderer$.parentNode(wrapper);
+        if (parent) {
+          const nextSibling = this._renderer$.nextSibling(wrapper);
+          if (nextSibling) {
+            this._renderer$.insertBefore(parent, messageEl, nextSibling);
+          } else {
+            this._renderer$.appendChild(parent, messageEl);
+          }
         }
       }
+
+      return;
     }
 
-    this._renderer$.setProperty(this._errorElement, 'textContent', message);
+    if (this._errorTextNode) {
+      this._renderer$.setValue(this._errorTextNode, message);
+    }
   }
 
   private removeErrorMessage(): void {
-    if (this._errorElement) {
-      const parent = this._renderer$.parentNode(this._errorElement);
+    if (this._messageRef) {
+      const messageEl = this._messageRef.location.nativeElement as HTMLElement;
+      const parent = this._renderer$.parentNode(messageEl);
       if (parent) {
-        this._renderer$.removeChild(parent, this._errorElement);
+        this._renderer$.removeChild(parent, messageEl);
       }
-      this._errorElement = null;
+      this._messageRef.destroy();
+      this._messageRef = null;
+      this._errorTextNode = null;
     }
   }
 }

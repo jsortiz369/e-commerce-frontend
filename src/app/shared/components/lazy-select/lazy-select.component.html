@@ -1,0 +1,68 @@
+<p-select
+    #primeSelect
+    [inputId]="inputId()"
+    [options]="displayedOptions()"
+    [ngModel]="value()"
+    (ngModelChange)="onModelChange($event)"
+    [optionLabel]="optionLabel()"
+    [optionValue]="optionValue()"
+    optionDisabled="isSkeleton"
+    [placeholder]="resolvedPlaceholder()"
+    [filterPlaceholder]="filterPlaceholder()"
+    [virtualScroll]="true"
+    [virtualScrollItemSize]="itemSize()"
+    [virtualScrollOptions]="virtualScrollOptions"
+    [loading]="isInitialLoading()"
+    [filter]="filter()"
+    [filterBy]="resolvedFilterBy()"
+    [showClear]="showClear()"
+    [resetFilterOnHide]="resetFilterOnHide()"
+    [appendTo]="appendTo()"
+    [disabled]="disabled()"
+    [readonly]="readonly()"
+    [invalid]="invalid()"
+    (onChange)="onSelectChange($event)"
+    (onFilter)="onFilter($event)"
+    (onShow)="onShow()"
+    (onHide)="onHide()"
+    (onBlur)="onBlur()"
+    [class]="styleClass()"
+>
+    <ng-template #loadingicon>
+        <svg pIcon="spinner" [size]="15" class="animate-spin text-primary"></svg>
+    </ng-template>
+
+    <ng-template #selectedItem let-selected>
+        @if (selected && !selected.isSkeleton) {
+            @if (selectedItemTemplate(); as tpl) {
+                <ng-container *ngTemplateOutlet="tpl; context: { $implicit: selected }" />
+            } @else {
+                <span class="truncate text-xs font-medium">{{ getOptionLabel(selected) }}</span>
+            }
+        }
+    </ng-template>
+
+    <ng-template #item let-option>
+        @if (option.isSkeleton) {
+            <div class="flex w-full items-center gap-2.5 pointer-events-none">
+                <p-skeleton width="0.875rem" height="0.875rem" borderRadius="0.25rem" />
+                <p-skeleton width="70%" height="0.85rem" borderRadius="0.25rem" />
+            </div>
+        } @else if (itemTemplate(); as tpl) {
+            <ng-container *ngTemplateOutlet="tpl; context: { $implicit: option }" />
+        } @else {
+            <span class="truncate text-xs">{{ getOptionLabel(option) }}</span>
+        }
+    </ng-template>
+
+    <ng-template #emptyfilter>
+        @if (searching() || optionsState().loading) {
+            <div class="flex items-center gap-2 text-xs text-surface-500 dark:text-surface-400">
+                <svg pIcon="spinner" [size]="13" class="animate-spin text-primary"></svg>
+                <span>{{ searchingMessage() || 'common.searching'.translate('Buscando...') }}</span>
+            </div>
+        } @else {
+            <span>{{ 'primeng.emptyFilterMessage'.translate() }}</span>
+        }
+    </ng-template>
+</p-select>

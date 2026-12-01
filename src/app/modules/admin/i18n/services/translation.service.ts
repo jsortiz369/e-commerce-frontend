@@ -52,7 +52,6 @@ export class TranslationService {
     return this._http$.get<TranslationKeySelectResponse>(`${this._url$}/${this._resourceStatics$}/select`, { params: httpParams }).pipe(
       map((res: TranslationKeySelectResponse) => translationKeySelectResponseSchema.parse(res)),
       catchApiError(),
-      delay(5000),
     );
   }
 

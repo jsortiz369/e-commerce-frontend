@@ -9,9 +9,18 @@ import { TagModule } from 'primeng/tag';
 
 import { ImgFallbackDirective } from '../../../../../shared/directives/img-fallback.directive';
 import { LocalizedDatePipe } from '../../../../../shared/pipes/localized-date.pipe';
-import { TranslationByIdResponse, TranslationTable } from '../../interfaces';
+import { TranslationByIdResponse, TranslationLanguageRef, TranslationTable } from '../../interfaces';
 import { ApiError } from '../../services/language.service';
 import { TranslationService } from '../../services/translation.service';
+
+interface TranslationViewDetail {
+  id: string;
+  value: string;
+  translationKey: string;
+  language?: Pick<TranslationLanguageRef, 'name' | 'image'> & Partial<Pick<TranslationLanguageRef, 'id' | 'code'>>;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
 
 @Component({
   imports: [
@@ -35,7 +44,7 @@ export class TranslationViewComponent implements OnInit {
   readonly initialData = model<TranslationTable | null>(null);
 
   protected readonly loading = signal<boolean>(false);
-  protected readonly translation = signal<TranslationByIdResponse | null>(null);
+  protected readonly translation = signal<TranslationViewDetail | null>(null);
 
   ngOnInit(): void {
     const fallback = this.initialData();
@@ -65,10 +74,12 @@ export class TranslationViewComponent implements OnInit {
         next: (data: TranslationByIdResponse) => {
           const fallback = this.initialData();
           this.translation.set({
-            ...fallback,
-            ...data,
-            translationKey: data.translationKey ?? fallback?.translationKey,
+            id: data.id,
+            value: data.value,
+            translationKey: data.translationKey.key,
             language: data.language ?? fallback?.language,
+            createdAt: data.createdAt,
+            updatedAt: data.updatedAt,
           });
         },
         error: (err: ApiError) => {
