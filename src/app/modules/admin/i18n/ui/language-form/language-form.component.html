@@ -6,7 +6,6 @@
     [header]="id() ? 'language.form.header.edit'.translate() : 'language.form.header.create'.translate()"
     [style]="{ width: '32rem' }"
     [breakpoints]="{ '640px': '95vw' }"
-    (onHide)="closeDialog()"
 >
     @if (loadingDetail()) {
         <div class="flex flex-col gap-4 pt-1">
@@ -292,7 +291,7 @@
                 raised
                 variant="outlined"
                 severity="secondary"
-                (click)="closeDialog()"
+                (click)="visible.set(false)"
             >
                 <span>{{ 'language.form.action.cancel'.translate() }}</span>
             </button>

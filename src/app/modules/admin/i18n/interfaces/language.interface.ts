@@ -82,3 +82,24 @@ export interface LanguageCreate extends Omit<LanguageData, 'id' | 'image' | 'isA
 export interface LanguageUpdate extends Omit<LanguageData, 'id' | 'image' | 'isDefault' | 'createdAt' | 'updatedAt'> {
   flag?: File | null;
 }
+
+export interface LanguageSelectOption {
+  id: string;
+  name: string;
+  code?: string;
+  image?: string;
+}
+
+export interface LanguageSelectParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+}
+
+export interface LanguageSelectResponse {
+  items: LanguageSelectOption[];
+  limit?: number;
+  page?: number;
+  total?: number;
+  totalPages?: number;
+}

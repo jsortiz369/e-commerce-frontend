@@ -3,7 +3,7 @@ import { VirtualScrollerDesignTokens } from '@primeuix/themes/types/virtualscrol
 export const _VIRTUALSCROLLER: VirtualScrollerDesignTokens = {
   loader: {
     mask: {
-      background: 'red',
+      //background: 'red',
     },
   },
 };

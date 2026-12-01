@@ -51,6 +51,55 @@ export class LanguageService {
     );
   }
 
+  public getSelect(params?: IL.LanguageSelectParams): Observable<IL.LanguageSelectResponse> {
+    let httpParams = new HttpParams();
+    if (params?.limit !== undefined) httpParams = httpParams.set('limit', params.limit);
+    if (params?.page !== undefined) httpParams = httpParams.set('page', params.page);
+    if (params?.search) httpParams = httpParams.set('search', params.search);
+
+    return this._http$
+      .get<IL.LanguageSelectResponse | IL.LanguageSelectOption[]>(`${this._url$}/${this._resource$}/select`, {
+        params: httpParams,
+      })
+      .pipe(
+        map((res) => {
+          if (Array.isArray(res)) {
+            return { items: res, total: res.length, page: 1, limit: res.length, totalPages: 1 };
+          }
+          return {
+            items: res?.items ?? [],
+            total: res?.total ?? res?.items?.length ?? 0,
+            page: res?.page ?? params?.page ?? 1,
+            limit: res?.limit ?? params?.limit ?? 20,
+            totalPages: res?.totalPages ?? 1,
+          };
+        }),
+        catchError(() =>
+          this.getAll({
+            sortBy: 'name',
+            sortOrder: 'asc',
+            page: params?.page ?? 1,
+            limit: params?.limit ?? 50,
+            filters: params?.search ? { search: params.search } : undefined,
+          }).pipe(
+            map((res) => ({
+              items: res.items.map((item) => ({
+                id: item.id,
+                name: item.name,
+                code: item.code,
+                image: item.image,
+              })),
+              total: res.total,
+              page: res.page,
+              limit: res.limit,
+              totalPages: res.totalPages,
+            })),
+          ),
+        ),
+        catchApiError(),
+      );
+  }
+
   public getById(id: string) {
     return this._http$.get<IL.LanguageByIdResponse>(`${this._url$}/${this._resource$}/${id}`).pipe(
       map((res: IL.LanguageByIdResponse) => schemas.languageByIdResponseSchema.parse(res)),

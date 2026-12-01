@@ -47,11 +47,11 @@ export interface LanguageFormModel {
     ToggleSwitchModule,
     SelectButtonModule,
     FormField,
-    ValidateSignalFormFieldDirective,
-    ImgFallbackDirective,
     IconFieldModule,
     InputIconModule,
     SkeletonModule,
+    ValidateSignalFormFieldDirective,
+    ImgFallbackDirective,
   ],
   selector: 'app-language-form',
   templateUrl: './language-form.component.html',
@@ -117,6 +117,10 @@ export class LanguageFormComponent implements OnInit, AfterViewInit, OnDestroy {
       this.boundInput()!.removeEventListener('cancel', this.onFileCancel);
       this.boundInput.set(undefined);
     }
+
+    this.languageForm().reset();
+    this.existingImageUrl.set(null);
+    this.id.set(null);
   }
 
   private getLanguageById(id: string): void {
@@ -143,7 +147,7 @@ export class LanguageFormComponent implements OnInit, AfterViewInit, OnDestroy {
         },
         error: (err: ApiError) => {
           console.error(err);
-          this.closeDialog();
+          this.visible.set(false);
         },
       });
   }
@@ -186,13 +190,6 @@ export class LanguageFormComponent implements OnInit, AfterViewInit, OnDestroy {
     this.languageForm.flag().markAsTouched();
   }
 
-  private closeDialog(): void {
-    this.languageForm().reset();
-    this.existingImageUrl.set(null);
-    this.id.set(null);
-    this.visible.set(false);
-  }
-
   private submit(): void {
     if (!this.languageForm().valid()) return;
 
@@ -223,7 +220,7 @@ export class LanguageFormComponent implements OnInit, AfterViewInit, OnDestroy {
       .pipe(finalize(() => this._loadingService$.hideLoader()))
       .subscribe({
         next: () => {
-          this.closeDialog();
+          this.visible.set(false);
           this.createOrUpdate.emit();
         },
         error: (err: ApiError) => {
@@ -255,7 +252,7 @@ export class LanguageFormComponent implements OnInit, AfterViewInit, OnDestroy {
       .pipe(finalize(() => this._loadingService$.hideLoader()))
       .subscribe({
         next: () => {
-          this.closeDialog();
+          this.visible.set(false);
           this.createOrUpdate.emit();
         },
         error: (err: ApiError) => {
