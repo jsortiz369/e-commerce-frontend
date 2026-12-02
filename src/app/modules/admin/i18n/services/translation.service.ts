@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { delay, map } from 'rxjs';
+import { map } from 'rxjs';
 
 import { environment } from '../../../../../environments/environment';
 import {
@@ -13,7 +13,7 @@ import {
   TranslationUpdate,
 } from '../interfaces';
 import { translationByIdResponseSchema, translationKeySelectResponseSchema, translationsResponseSchema } from '../schemas/translations';
-import { catchApiError } from './language.service';
+import { catchApiError } from '../../../../shared/utils/api-error.util';
 
 @Service()
 export class TranslationService {
@@ -43,7 +43,7 @@ export class TranslationService {
     );
   }
 
-  public getStatics(params: TranslationKeySelectParams) {
+  public getKeysSelect(params: TranslationKeySelectParams) {
     let httpParams = new HttpParams().set('page', params.page).set('limit', params.limit);
     if (params.search && params.search.trim().length > 0) httpParams = httpParams.set('search', params.search.trim());
 
@@ -62,6 +62,6 @@ export class TranslationService {
   }
 
   public delete(id: string) {
-    return this._http$.delete(`${this._url$}/${this._resource$}/${id}`).pipe(catchApiError(), delay(5000));
+    return this._http$.delete(`${this._url$}/${this._resource$}/${id}`).pipe(catchApiError());
   }
 }

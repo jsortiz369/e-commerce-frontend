@@ -65,7 +65,81 @@
                 </ng-template>
             </app-lazy-select>
         </div>
+
+        <div class="flex flex-col gap-1.5">
+            <label for="trans-key" class="text-xs font-semibold text-surface-700 dark:text-surface-200">
+                {{ 'translation.form.key.label'.translate() }} <span class="text-danger-600">*</span>
+            </label>
+            <app-lazy-select
+                inputId="trans-key"
+                [fetchFn]="getSelectKeys.bind(this)"
+                optionLabel="key"
+                optionValue="id"
+                [formField]="translationForm.translationKeyId"
+                (optionChange)="selectedKeyLabel.set($event?.key ?? '')"
+                [placeholder]="'translation.form.key.placeholder'.translate()"
+                [loadingPlaceholder]="'translation.form.key.loading'.translate()"
+                [filterPlaceholder]="'translation.form.key.searchPlaceholder'.translate()"
+                [searchingMessage]="'translation.form.key.searching'.translate()"
+                appendTo="body"
+            >
+                <ng-template #selectedItem let-selectedKey>
+                    <div class="flex items-center gap-2 min-w-0">
+                        <svg pIcon="key" [size]="13" class="text-primary shrink-0"></svg>
+                        <span class="truncate font-mono text-xs font-medium">{{ selectedKey.key }}</span>
+                    </div>
+                </ng-template>
+
+                <ng-template #item let-keyOption>
+                    <div class="flex w-full items-center gap-2 min-w-0">
+                        <svg pIcon="key" [size]="13" class="text-surface-400 shrink-0"></svg>
+                        <span class="truncate font-mono text-xs">{{ keyOption.key }}</span>
+                    </div>
+                </ng-template>
+            </app-lazy-select>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+            <label for="trans-value" class="text-xs font-semibold text-surface-700 dark:text-surface-200">
+                {{ 'translation.form.value.label'.translate() }} <span class="text-danger-600">*</span>
+            </label>
+            <textarea
+                id="trans-value"
+                pTextarea
+                rows="4"
+                [autoResize]="true"
+                [placeholder]="'translation.form.value.placeholder'.translate()"
+                class="w-full"
+                [formField]="translationForm.value"
+            ></textarea>
+        </div>
     </div>
+
+    <ng-template #footer>
+        <div class="flex w-full items-center justify-end gap-2 pt-1">
+            <button
+                type="button"
+                pButton
+                raised
+                variant="outlined"
+                severity="secondary"
+                (click)="visible.set(false)"
+            >
+                <span>{{ 'translation.form.action.cancel'.translate() }}</span>
+            </button>
+
+            <button
+                type="button"
+                pButton
+                raised
+                severity="primary"
+                [disabled]="!translationForm().valid()"
+            >
+                <svg pIcon="check" [size]="14"></svg>
+                <span>{{ 'translation.form.action.save'.translate() }}</span>
+            </button>
+        </div>
+    </ng-template>
 </p-dialog>
 
 

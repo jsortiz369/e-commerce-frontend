@@ -39,6 +39,8 @@ export interface LazySelectPageResponse<T> {
   limit?: number;
   total?: number;
   totalPages?: number;
+  hasNextPage?: boolean;
+  hasPreviousPage?: boolean;
 }
 
 export type LazySelectFetchFn<T> = (params: LazySelectFetchParams) => Observable<LazySelectPageResponse<T>>;
@@ -173,7 +175,6 @@ export class LazySelectComponent<T extends Record<string, any> = Record<string, 
   });
 
   protected readonly virtualScrollOptions: ScrollerOptions = {
-    delay: 0,
     showLoader: false,
     onScrollIndexChange: (event: { first?: number; last?: number }) => this.onScrollIndexChange(event),
   };
@@ -329,6 +330,8 @@ export class LazySelectComponent<T extends Record<string, any> = Record<string, 
 
     this.optionsState.update((state) => ({
       ...state,
+      hasNextPage: true,
+      hasPreviousPage: false,
       search,
       page: 0,
       limit: this.limit(),
@@ -350,7 +353,7 @@ export class LazySelectComponent<T extends Record<string, any> = Record<string, 
     const fetcher = this.fetchFn();
     const valueKey = this.optionValue();
 
-    this.activeRequest = fetcher({ page: nextPage, limit, search: search ?? undefined })
+    this.activeRequest = fetcher({ page: nextPage, limit, search: search ? search : undefined })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
@@ -358,20 +361,35 @@ export class LazySelectComponent<T extends Record<string, any> = Record<string, 
           const resolvedPage = res.page ?? nextPage;
           const resolvedLimit = res.limit ?? limit;
           const resolvedTotal = res.total ?? items.length;
-          const resolvedTotalPages = res.totalPages ?? Math.max(1, Math.ceil(resolvedTotal / resolvedLimit));
+          const resolvedTotalPages = res.totalPages ?? (resolvedTotal === 0 ? 0 : Math.ceil(resolvedTotal / resolvedLimit));
 
           this.optionsState.update((state) => {
             const existingIds = new Set(state.data.map((item) => item[valueKey]));
             const newItems = items.filter((item) => !existingIds.has(item[valueKey]));
+            const nextData = [...state.data, ...newItems];
+
+            const hasNextPage =
+              newItems.length > 0 &&
+              (res.hasNextPage !== undefined
+                ? res.hasNextPage
+                : res.totalPages !== undefined
+                  ? resolvedPage < resolvedTotalPages
+                  : res.total !== undefined
+                    ? nextData.length < resolvedTotal
+                    : items.length >= resolvedLimit);
+
+            const hasPreviousPage = res.hasPreviousPage ?? resolvedPage > 1;
 
             return {
               ...state,
+              hasNextPage,
+              hasPreviousPage,
               page: resolvedPage,
               limit: resolvedLimit,
               total: resolvedTotal,
               totalPages: resolvedTotalPages,
               loading: false,
-              data: [...state.data, ...newItems],
+              data: nextData,
             };
           });
         },

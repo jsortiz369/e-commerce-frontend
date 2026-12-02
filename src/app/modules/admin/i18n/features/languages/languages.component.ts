@@ -18,7 +18,8 @@ import { TooltipModule } from 'primeng/tooltip';
 import { SelectModule } from 'primeng/select';
 import { GalleryModule } from 'primeng/gallery';
 
-import { ApiError, LanguageService } from '../../services/language.service';
+import { ApiError } from '../../../../../shared/utils/api-error.util';
+import { LanguageService } from '../../services/language.service';
 import {
   FilterStateOptions,
   LanguagesDataTable,

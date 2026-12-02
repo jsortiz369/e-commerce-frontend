@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, NavigationCancel, NavigationEnd, NavigationError, Router } from '@angular/router';
-import { catchError, delay, filter, finalize, forkJoin, map, of, take } from 'rxjs';
+import { catchError, filter, forkJoin, map, of, take } from 'rxjs';
 
 import { LoadersSystem } from '../../../shared/services/loaders-system';
 import { StaticTranslationsService } from '../../../shared/services/static-translations.service';

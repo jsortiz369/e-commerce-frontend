@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Service, signal } from '@angular/core';
-import { delay, finalize, Observable, of, shareReplay, tap } from 'rxjs';
+import { finalize, Observable, of, shareReplay, tap } from 'rxjs';
 
 export interface SidebarSubItem {
   label: string;
@@ -40,7 +40,6 @@ export class Layout {
       tap((data) => this._sidebar$.set(data ?? [])),
       finalize(() => (this._request$ = null)),
       shareReplay(1),
-      delay(500),
     );
 
     return this._request$;

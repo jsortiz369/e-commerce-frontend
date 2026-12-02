@@ -32,6 +32,9 @@ export interface TranslationFormModel {
     TextareaModule,
     TagModule,
     SkeletonModule,
+    PIcon,
+    FormField,
+    ValidateSignalFormFieldDirective,
     ImgFallbackDirective,
     LazySelectComponent,
   ],
@@ -50,8 +53,9 @@ export class TranslationFormComponent implements OnInit, OnDestroy {
   readonly id = model<string | null>(null);
   readonly createOrUpdate = output<void>();
 
-  private readonly translationModel = signal<TranslationFormModel>({ languageId: '', translationKeyId: '', value: '' });
+  protected readonly selectedKeyLabel = signal<string>('');
 
+  private readonly translationModel = signal<TranslationFormModel>({ languageId: '', translationKeyId: '', value: '' });
   protected readonly translationForm = form(this.translationModel, (schema) => {
     requiredOnInteraction(schema.languageId, 'translation.form.error.languageRequired');
     requiredOnInteraction(schema.translationKeyId, 'translation.form.error.keyRequired');
@@ -68,9 +72,12 @@ export class TranslationFormComponent implements OnInit, OnDestroy {
     this.id.set(null);
   }
 
-  protected getSelectLanguages(params: LazySelectFetchParams) {
-    console.log(params);
+  private getSelectLanguages(params: LazySelectFetchParams) {
     return this._languageService$.getSelect(params);
+  }
+
+  private getSelectKeys(params: LazySelectFetchParams) {
+    return this._translationService$.getKeysSelect(params);
   }
 
   /*  

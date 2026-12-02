@@ -10,7 +10,7 @@ import { TagModule } from 'primeng/tag';
 import { ImgFallbackDirective } from '../../../../../shared/directives/img-fallback.directive';
 import { LocalizedDatePipe } from '../../../../../shared/pipes/localized-date.pipe';
 import { TranslationByIdResponse, TranslationLanguageRef, TranslationTable } from '../../interfaces';
-import { ApiError } from '../../services/language.service';
+import { ApiError } from '../../../../../shared/utils/api-error.util';
 import { TranslationService } from '../../services/translation.service';
 
 interface TranslationViewDetail {

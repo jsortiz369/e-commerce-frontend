@@ -91,15 +91,17 @@ export interface LanguageSelectOption {
 }
 
 export interface LanguageSelectParams {
-  page?: number;
-  limit?: number;
+  page: number;
+  limit: number;
   search?: string;
 }
 
 export interface LanguageSelectResponse {
   items: LanguageSelectOption[];
-  limit?: number;
-  page?: number;
-  total?: number;
-  totalPages?: number;
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
 }

@@ -11,7 +11,8 @@ import { TagModule } from 'primeng/tag';
 import { ImgFallbackDirective } from '../../../../../shared/directives/img-fallback.directive';
 import { LocalizedDatePipe } from '../../../../../shared/pipes/localized-date.pipe';
 import { LanguageByIdResponse } from '../../interfaces';
-import { ApiError, LanguageService } from '../../services/language.service';
+import { ApiError } from '../../../../../shared/utils/api-error.util';
+import { LanguageService } from '../../services/language.service';
 
 @Component({
   imports: [CommonModule, DialogModule, ButtonModule, PIcon, Badge, TagModule, SkeletonModule, ImgFallbackDirective, LocalizedDatePipe],

@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Service, Signal, signal } from '@angular/core';
 import { PrimeNG } from 'primeng/config';
-import { catchError, delay, finalize, map, Observable, of, shareReplay, tap } from 'rxjs';
+import { catchError, finalize, map, Observable, of, shareReplay, tap } from 'rxjs';
 
 import { buildPrimeNGTranslation } from '../../../primeng/_translations';
 
@@ -109,7 +109,6 @@ export class StaticTranslationsService {
       }),
       finalize(() => (this._request$ = null)),
       shareReplay(1),
-      delay(500),
     );
 
     return this._request$;

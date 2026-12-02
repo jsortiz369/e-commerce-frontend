@@ -20,7 +20,7 @@ import { ScreenBreakpointService } from '../../../../../shared/services/screen-b
 import { createTableSignalFilters, extractTableColumnFilter, extractTableFilterValue } from '../../../../../shared/utils/table-signal-filters.util';
 import { TranslationsDataTable, TranslationsParamsDataTable, TranslationTable } from '../../interfaces';
 import { TranslationService } from '../../services/translation.service';
-import { ApiError } from '../../services/language.service';
+import { ApiError } from '../../../../../shared/utils/api-error.util';
 import { ImgFallbackDirective } from '../../../../../shared/directives/img-fallback.directive';
 import { LocalizedDatePipe } from '../../../../../shared/pipes/localized-date.pipe';
 import { TranslationFormComponent } from '../../ui/translation-form/translation-form.component';
