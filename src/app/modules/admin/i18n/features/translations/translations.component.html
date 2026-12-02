@@ -1,7 +1,7 @@
 <div class="flex flex-col gap-2.5">
     <div class="flex flex-col gap-2.5 sm:flex-row sm:justify-between sm:items-center mb-2">
         <div class="min-w-0">
-            <h2 id="languages-table-title">{{ 'translation.title.module'.translate() }}</h2>
+            <h2 id="translations-table-title">{{ 'translation.title.module'.translate() }}</h2>
             <span class="text-xs text-surface-500 dark:text-surface-400">{{ 'translation.title.description'.translate() }}</span>
         </div>
 
@@ -11,7 +11,8 @@
                 type="button"
                 size="small"
                 raised
-                [fluid]="_screen$.isMobile()"
+                [fluid]="_screenService$.isMobile()"
+                (click)="create()"
             >
                 <svg pIcon="plus"></svg>
                 <span>{{ 'translation.action.new'.translate() }}</span>
@@ -22,7 +23,7 @@
     <p-card [pt]="{ root: { class: 'shadow-md!'}, body: { class: 'p-0!' }}">
         <div
             class="responsive-datatable-region"
-            [class.is-mobile-view]="_screen$.isMobile()"
+            [class.is-mobile-view]="_screenService$.isMobile()"
             role="region"
             tabindex="0"
             aria-labelledby="translations-table-title"
@@ -39,98 +40,174 @@
                 dataKey="id"
                 selectionMode="single"
                 [rowsPerPageOptions]="[10, 25, 50, 100]"
-                [pageLinks]="_screen$.isMobile() ? 3 : 5"
+                [pageLinks]="_screenService$.isMobile() ? 3 : 5"
                 paginator
                 rowHover
                 showCurrentPageReport
                 [currentPageReportTemplate]="'translation.table.pageReport'.translate()"
-                [scrollHeight]="_screen$.isMobile() ? undefined : _screen$.isTablet() ? '70dvh' : 'calc(100dvh - 12rem)'"
-                [scrollable]="!_screen$.isMobile()"
+                [scrollHeight]="_screenService$.isMobile() ? undefined : _screenService$.isTablet() ? '70dvh' : 'calc(100dvh - 12rem)'"
+                [scrollable]="!_screenService$.isMobile()"
                 stripedRows 
-                [tableStyle]="_screen$.isMobile() ? {} : { 'min-width': '62rem' }"
-                sortField="createdAt" 
-                [sortOrder]="1"
-                removableSort 
+                [tableStyle]="_screenService$.isMobile() ? {} : { 'min-width': '62rem' }"
             >
                 <ng-template #caption>
-                    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between py-0.5">
-                        <div class="flex items-center gap-2">
-                            <button 
-                                type="button" 
-                                pButton 
-                                variant="outlined" 
-                                size="small" 
-                                [pTooltip]="'translation.table.filter.clear'.translate()"
-                                tooltipPosition="top"
-                                plain
-                                (click)="clearFilters(dt)"
-                            >
-                                <svg pIcon="filter-slash" [size]="14"></svg>
-                                {{ 'translation.table.filter.clear'.translate() }}
-                            </button>
-
-                            <!-- @if (_screen$.isMobile()) {
-                                <div class="flex-1 min-w-0">
-                                    <p-select
-                                        [ngModel]="statusFilter() === 'ALL' ? null : statusFilter()"
-                                        [options]="filterStateOptions()"
-                                        (onChange)="onMobileStatusFilter(dt, $event.value)"
-                                        optionLabel="label"
-                                        optionValue="value"
-                                        [placeholder]="'language.table.filter.allStates'.translate()"
-                                        [showClear]="true"
-                                        size="small"
-                                        class="w-full"
-                                    />
+                    <div class="flex flex-col gap-2.5 py-0.5">
+                        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                            @if (!_screenService$.isMobile()) {
+                                <div class="flex items-center gap-2">
+                                    <button 
+                                        type="button" 
+                                        pButton 
+                                        variant="outlined" 
+                                        size="small" 
+                                        [pTooltip]="'translation.table.filter.clear'.translate()"
+                                        tooltipPosition="top"
+                                        plain
+                                        (click)="filters.clear()"
+                                    >
+                                        <svg pIcon="filter-slash" [size]="14"></svg>
+                                        {{ 'translation.table.filter.clear'.translate() }}
+                                    </button>
                                 </div>
-                            } -->
+                            }
+
+                            <div class="flex items-center gap-2 justify-end">
+                                <p-iconfield iconPosition="left" class="flex-1 sm:flex-initial">
+                                    <p-inputicon>
+                                        <svg pIcon="search" class="size-3.5!"></svg>
+                                    </p-inputicon>
+                                    <input
+                                        pInputText
+                                        type="text"
+                                        pSize="small"
+                                        [placeholder]="'translation.table.filter.searchPlaceholder'.translate()"
+                                        class="w-full sm:w-52"
+                                        [formField]="filters.form.search"
+                                    />
+                                </p-iconfield>
+
+                                @if (_screenService$.isMobile()) {
+                                    <button
+                                        type="button"
+                                        pButton
+                                        size="small"
+                                        [variant]="showMobileFilters() || filters.activeColumnsCount() > 0 ? undefined : 'outlined'"
+                                        [severity]="showMobileFilters() || filters.activeColumnsCount() > 0 ? 'primary' : 'secondary'"
+                                        [iconOnly]="filters.activeColumnsCount() === 0"
+                                        [pTooltip]="'translation.table.filter.toggleTooltip'.translate('Filtros por columna')"
+                                        [attr.aria-label]="'translation.table.filter.toggleTooltip'.translate('Filtros por columna')"
+                                        [attr.aria-expanded]="showMobileFilters()"
+                                        tooltipPosition="top"
+                                        (click)="toggleMobileFilters()"
+                                    >
+                                        <svg pIcon="filter" [size]="15"></svg>
+                                        @if (filters.activeColumnsCount() > 0) {
+                                            <span class="text-xs font-semibold">{{ filters.activeColumnsCount() }}</span>
+                                        }
+                                    </button>
+                                }
+
+                                <button 
+                                    pButton 
+                                    iconOnly
+                                    size="small"
+                                    variant="outlined"
+                                    [pTooltip]="'translation.table.action.reloadTooltip'.translate()"
+                                    [attr.aria-label]="'translation.table.action.reloadTooltip'.translate()"
+                                    tooltipPosition="top"
+                                    plain
+                                    (click)="refetchTranslations()"
+                                >
+                                    <svg pIcon="sync" [size]="18" class="text-primary"></svg>
+                                </button>
+                            </div>
                         </div>
 
-                        <div class="flex items-center gap-2 justify-end">
-                            <p-iconfield iconPosition="left" class="flex-1 sm:flex-initial">
-                                <p-inputicon>
-                                    <svg pIcon="search" class="size-3.5!"></svg>
-                                </p-inputicon>
-                                <input
-                                    pInputText
-                                    type="text"
-                                    pSize="small"
-                                    [placeholder]="'translation.table.filter.searchPlaceholder'.translate()"
-                                    class="w-full sm:w-52"
-                                    [(ngModel)]="searchValue"
-                                    (input)="dt.filterGlobal($event.target.value, 'contains')"
-                                />
-                            </p-iconfield>
-        
-                            <button 
-                                pButton 
-                                iconOnly
-                                size="small"
-                                variant="outlined"
-                                [pTooltip]="'translation.table.action.reloadTooltip'.translate()"
-                                [attr.aria-label]="'translation.table.action.reloadTooltip'.translate()"
-                                tooltipPosition="top"
-                                plain
-                                (click)="refetchTranslations()"
-                            >
-                                <svg pIcon="sync" [size]="18" class="text-primary"></svg>
-                            </button>
-                        </div>
+                        @if (_screenService$.isMobile() && showMobileFilters()) {
+                            <div class="flex flex-col gap-2.5 rounded-xl border border-surface-200/80 dark:border-surface-800 bg-surface-50/70 dark:bg-surface-900/50 p-3">
+                                <div class="flex flex-col gap-1">
+                                    <label for="mobile-filter-language" class="text-[11px] font-semibold uppercase tracking-wide text-surface-500 dark:text-surface-400">
+                                        {{ 'translation.table.column.language'.translate() }}
+                                    </label>
+                                    <p-column-filter
+                                        type="text"
+                                        field="language"
+                                        filterOn="input"
+                                        [filterButtonProps]="{
+                                            filter: { size: 'small', iconOnly: true }
+                                        }"
+                                    >
+                                        <ng-template #filter>
+                                            <input
+                                                id="mobile-filter-language"
+                                                pInputText
+                                                pSize="small"
+                                                type="text"
+                                                [formField]="filters.form.language"
+                                                [placeholder]="'translation.table.filter.languagePlaceholder'.translate()"
+                                                class="w-full"
+                                            />
+                                        </ng-template>
+                                    </p-column-filter>
+                                </div>
 
-                        @if (_screen$.isMobile()) {
+                                <div class="flex flex-col gap-1">
+                                    <label for="mobile-filter-key" class="text-[11px] font-semibold uppercase tracking-wide text-surface-500 dark:text-surface-400">
+                                        {{ 'translation.table.column.key'.translate() }}
+                                    </label>
+                                    <p-column-filter
+                                        type="text"
+                                        field="translationKey"
+                                        filterOn="input"
+                                        [filterButtonProps]="{
+                                            filter: { size: 'small', iconOnly: true }
+                                        }"
+                                    >
+                                        <ng-template #filter>
+                                            <input
+                                                id="mobile-filter-key"
+                                                pInputText
+                                                pSize="small"
+                                                type="text"
+                                                [formField]="filters.form.translationKey"
+                                                [placeholder]="'translation.table.filter.keyPlaceholder'.translate()"
+                                                class="w-full"
+                                            />
+                                        </ng-template>
+                                    </p-column-filter>
+                                </div>
+                            </div>
+                        }
+
+                        @if (_screenService$.isMobile()) {
                             <div class="flex items-center justify-between gap-2 pt-2 border-t border-surface-200/70 dark:border-surface-800">
                                 <div class="flex items-center gap-2">
                                     <p-tableheadercheckbox
-                                        inputId="lang-select-all-mobile"
+                                        inputId="trans-select-all-mobile"
                                         [disabled]="translationsTable().loading"
                                     />
                                     <label
-                                        for="lang-select-all-mobile"
+                                        for="trans-select-all-mobile"
                                         class="text-xs font-medium text-surface-700 dark:text-surface-200 cursor-pointer select-none"
                                     >
-                                        {{ 'translation.table.selectAll'.translate() }}
+                                        {{ 'translation.table.selectAll'.translate('Seleccionar todos') }}
                                     </label>
                                 </div>
+
+                                @if (filters.hasActive()) {
+                                    <button
+                                        type="button"
+                                        pButton
+                                        variant="text"
+                                        size="small"
+                                        severity="secondary"
+                                        (click)="filters.clear()"
+                                        class="px-2! py-1!"
+                                    >
+                                        <svg pIcon="filter-slash" [size]="13"></svg>
+                                        <span class="text-xs">{{ 'translation.table.filter.clear'.translate() }}</span>
+                                    </button>
+                                }
                             </div>
                         }
                     </div>
@@ -149,7 +226,7 @@
                             </div>
                         </th>
 
-                        <th pSortableColumn="translationKey" style="min-width: 12rem; width: 12rem; max-width: 12rem">
+                        <th pSortableColumn="translationKey" style="min-width: 15rem; width: 15rem; max-width: 15rem">
                             <div class="flex items-center gap-1.5">
                                 <span class="min-w-0 truncate">{{ 'translation.table.column.key'.translate() }}</span>
                                 <p-sorticon field="translationKey" />
@@ -192,8 +269,15 @@
                                     filter: {size: 'small', iconOnly: true} 
                                 }"
                             >
-                                <ng-template #filter let-value let-filter="filterCallback">
-                                    <input pInputText pSize="small" type="text" [value]="value || ''" (input)="filter($event.target.value)" placeholder="Search" class="w-full" />
+                                <ng-template #filter>
+                                    <input 
+                                        pInputText 
+                                        pSize="small" 
+                                        type="text" 
+                                        [formField]="filters.form.language" 
+                                        [placeholder]="'translation.table.filter.languagePlaceholder'.translate('Buscar por idioma...')" 
+                                        class="w-full" 
+                                    />
                                 </ng-template>
                             </p-column-filter>
                         </th>
@@ -206,8 +290,15 @@
                                     filter: {size: 'small', iconOnly: true} 
                                 }"
                             >
-                                <ng-template #filter let-value let-filter="filterCallback">
-                                    <input pInputText pSize="small" type="text" [value]="value || ''" (input)="filter($event.target.value)" placeholder="Search" class="w-full" />
+                                <ng-template #filter>
+                                    <input
+                                        pInputText
+                                        pSize="small"
+                                        type="text"
+                                        [formField]="filters.form.translationKey"
+                                        [placeholder]="'translation.table.filter.keyPlaceholder'.translate('Buscar por llave estática...')"
+                                        class="w-full"
+                                    />
                                 </ng-template>
                             </p-column-filter>
                         </th>
@@ -240,8 +331,8 @@
                             </td>
 
                             <td [attr.data-label]="'translation.table.column.value'.translate()"><p-skeleton width="13rem" height="1rem" borderRadius="0.25rem" /></td>
-                            <td [attr.data-label]="'translation.table.column.createdAt'.translate()"><p-skeleton width="8.5rem" height="1rem" borderRadius="16px" /></td>
-                            <td [attr.data-label]="'translation.table.column.updatedAt'.translate()"><p-skeleton width="8.5rem" height="1rem" borderRadius="16px" /></td>
+                            <td [attr.data-label]="'language.table.column.createdAt'.translate()"><p-skeleton width="8.5rem" height="1rem" borderRadius="16px" /></td>
+                            <td [attr.data-label]="'language.table.column.updatedAt'.translate()"><p-skeleton width="8.5rem" height="1rem" borderRadius="16px" /></td>
                             <td data-mobile-slot="actions">
                                 <div class="flex flex-col justify-self-end gap-0.5 mr-4">
                                     <p-skeleton width="0.275rem" height="0.275rem"/>
@@ -334,7 +425,7 @@
                 <ng-template #emptymessage>
                     <tr>
                         <td colspan="7" class="py-14! text-center">
-                            @if (hasActiveFilters()) {
+                            @if (filters.summary(); as filterText) {
                                 <div class="mx-auto flex max-w-md flex-col items-center justify-center gap-2.5">
                                     <div class="flex items-center justify-center rounded-full bg-surface-100 dark:bg-surface-800 size-14">
                                         <svg pIcon="search" [size]="20" class="text-surface-400 dark:text-surface-500"></svg>
@@ -342,7 +433,7 @@
 
                                     <div class="flex flex-col gap-1 text-center">
                                         <span class="text-sm font-semibold">
-                                            {{ 'translation.table.empty.filter.title'.translate() }} "{{ searchValue() }}"
+                                            {{ 'translation.table.empty.filter.title'.translate() }} "{{ filterText }}"
                                         </span>
                                         <span class="text-xs">
                                             {{ 'translation.table.empty.filter.description'.translate() }}
@@ -404,3 +495,9 @@
     </ng-template>
 </p-menu>
 
+@if(formDialogVisible()) {
+    <app-translation-form 
+        [(visible)]="formDialogVisible"
+        [id]="selectedTranslation()?.id ?? null"
+    />
+}

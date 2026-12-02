@@ -12,7 +12,7 @@
                 size="small"
                 raised
                 (click)="create()"
-                [fluid]="_screen$.isMobile()"
+                [fluid]="_screenService$.isMobile()"
             >
                 <svg pIcon="plus"></svg>
                 <span>{{ 'language.action.new'.translate() }}</span>
@@ -223,7 +223,7 @@
     <p-card [pt]="{ root: { class: 'shadow-md!'}, body: { class: 'p-0!' }}">
         <div
             class="responsive-datatable-region"
-            [class.is-mobile-view]="_screen$.isMobile()"
+            [class.is-mobile-view]="_screenService$.isMobile()"
             role="region"
             tabindex="0"
             aria-labelledby="languages-table-title"
@@ -240,15 +240,15 @@
                 dataKey="id"
                 selectionMode="single"
                 [rowsPerPageOptions]="[10, 25, 50, 100]"
-                [pageLinks]="_screen$.isMobile() ? 3 : 5"
+                [pageLinks]="_screenService$.isMobile() ? 3 : 5"
                 paginator
                 rowHover
                 showCurrentPageReport
                 [currentPageReportTemplate]="'language.table.pageReport'.translate()"
-                [scrollHeight]="_screen$.isMobile() ? undefined : _screen$.isTablet() ? '70dvh' : 'calc(100dvh - 12rem)'"
-                [scrollable]="!_screen$.isMobile()"
+                [scrollHeight]="_screenService$.isMobile() ? undefined : _screenService$.isTablet() ? '70dvh' : 'calc(100dvh - 12rem)'"
+                [scrollable]="!_screenService$.isMobile()"
                 stripedRows 
-                [tableStyle]="_screen$.isMobile() ? {} : { 'min-width': '62rem' }"
+                [tableStyle]="_screenService$.isMobile() ? {} : { 'min-width': '62rem' }"
             >
                 <ng-template #caption>
                     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between py-0.5">
@@ -261,18 +261,17 @@
                                 [pTooltip]="'language.table.filter.clear'.translate()"
                                 tooltipPosition="top"
                                 plain
-                                (click)="clearFilters(dt)"
+                                (click)="filters.clear()"
                             >
                                 <svg pIcon="filter-slash" [size]="14"></svg>
                                 {{ 'language.table.filter.clear'.translate() }}
                             </button>
 
-                            @if (_screen$.isMobile()) {
+                            @if (_screenService$.isMobile()) {
                                 <div class="flex-1 min-w-0">
                                     <p-select
-                                        [ngModel]="statusFilter() === 'ALL' ? null : statusFilter()"
+                                        [formField]="filters.form.isActive"
                                         [options]="filterStateOptions()"
-                                        (onChange)="onMobileStatusFilter(dt, $event.value)"
                                         optionLabel="label"
                                         optionValue="value"
                                         [placeholder]="'language.table.filter.allStates'.translate()"
@@ -295,8 +294,7 @@
                                     pSize="small"
                                     [placeholder]="'language.table.filter.searchPlaceholder'.translate()"
                                     class="w-full sm:w-52"
-                                    [(ngModel)]="searchValue"
-                                    (input)="dt.filterGlobal($event.target.value, 'contains')"
+                                    [formField]="filters.form.search"
                                 />
                             </p-iconfield>
         
@@ -315,7 +313,7 @@
                             </button>
                         </div>
 
-                        @if (_screen$.isMobile()) {
+                        @if (_screenService$.isMobile()) {
                             <div class="flex items-center justify-between gap-2 pt-2 border-t border-surface-200/70 dark:border-surface-800">
                                 <div class="flex items-center gap-2">
                                     <p-tableheadercheckbox
@@ -381,12 +379,10 @@
                                         filter: {size: 'small', iconOnly: true} 
                                     }"
                                 >
-
-                                    <ng-template #filter let-value let-filter="filterCallback">
+                                    <ng-template #filter>
                                         <p-select
-                                            [ngModel]="value"
+                                            [formField]="filters.form.isActive"
                                             [options]="filterStateOptions()"
-                                            (onChange)="filter($event.value)"
                                             optionLabel="label"
                                             optionValue="value"
                                             [placeholder]="'language.table.filter.allStates'.translate()"
@@ -589,7 +585,7 @@
                 <ng-template #emptymessage>
                     <tr>
                         <td colspan="8" class="py-14! text-center">
-                            @if (hasActiveFilters()) {
+                            @if (filters.summary(); as filterText) {
                                 <div class="mx-auto flex max-w-md flex-col items-center justify-center gap-2.5">
                                     <div class="flex items-center justify-center rounded-full bg-surface-100 dark:bg-surface-800 size-14 ">
                                         <svg pIcon="search" [size]="20" class="text-surface-400 dark:text-surface-500"></svg>
@@ -597,7 +593,7 @@
                                     
                                     <div class="flex flex-col gap-1 text-center">
                                         <span class="text-sm font-semibold">
-                                            {{ 'language.table.empty.filter.title'.translate() }} "{{ searchValue() }}"
+                                            {{ 'language.table.empty.filter.title'.translate() }} "{{ filterText }}"
                                         </span>
                                         <span class="text-xs">
                                             {{ 'language.table.empty.filter.description'.translate() }}

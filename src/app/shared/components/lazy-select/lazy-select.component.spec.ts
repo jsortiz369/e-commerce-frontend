@@ -1,16 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Translations } from './translations-2';
+import { LazySelectComponent } from './lazy-select.component';
 
-describe('Translations', () => {
-  let component: Translations;
-  let fixture: ComponentFixture<Translations>;
+describe('LazySelectComponent', () => {
+  let component: LazySelectComponent;
+  let fixture: ComponentFixture<LazySelectComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Translations],
+      imports: [LazySelectComponent],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(Translations);
+    fixture = TestBed.createComponent(LazySelectComponent);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

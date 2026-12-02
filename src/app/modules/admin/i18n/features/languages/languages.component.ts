@@ -1,6 +1,6 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal, viewChild } from '@angular/core';
 import { NgClass } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormField } from '@angular/forms/signals';
 import { finalize } from 'rxjs';
 import { PIcon } from '@primeicons/angular/p-icon';
 import { Card } from 'primeng/card';
@@ -33,13 +33,14 @@ import { ImgFallbackDirective } from '../../../../../shared/directives/img-fallb
 import { AlertsCustomService } from '../../../../../shared/services/alerts-custom.service';
 import { LoadersSystem } from '../../../../../shared/services/loaders-system';
 import { ScreenBreakpointService } from '../../../../../shared/services/screen-breakpoint.service';
+import { createTableSignalFilters, extractTableFilterValue } from '../../../../../shared/utils/table-signal-filters.util';
 import { LanguageFormComponent } from '../../ui/language-form/language-form.component';
 import { LanguageViewComponent } from '../../ui/language-view/language-view.component';
 
 @Component({
   imports: [
     NgClass,
-    FormsModule,
+    FormField,
     Card,
     ButtonModule,
     PIcon,
@@ -66,7 +67,9 @@ export class LanguagesComponent implements OnInit {
   private readonly _languageService$ = inject(LanguageService);
   private readonly _alertsCustomService$ = inject(AlertsCustomService);
   private readonly _loadingService$ = inject(LoadersSystem);
-  private readonly _screen$ = inject(ScreenBreakpointService);
+  private readonly _screenService$ = inject(ScreenBreakpointService);
+
+  private readonly table = viewChild<Table>('dt');
 
   private readonly languagesSummary = signal<LanguageSummary>({ loading: false, data: {} as LanguageSummaryResponse });
   private readonly languagesTable = signal<LanguagesDataTable>({ total: 0, rows: 10, loading: false, data: [] });
@@ -74,14 +77,11 @@ export class LanguagesComponent implements OnInit {
   private readonly initSortField = signal<Pick<LanguagesParamsDataTable, 'sortBy'>['sortBy']>('createdAt').asReadonly();
   private readonly initSortOrder = signal<Pick<LanguagesParamsDataTable, 'sortOrder'>['sortOrder']>('desc').asReadonly();
   private readonly lastRequestKey = signal<string | null>(null);
-  private readonly searchValue = signal<string>('');
-  private readonly statusFilter = signal<StatusFilterType>('ALL');
   private readonly selectedLanguage = signal<LanguageTable | null>(null);
   private readonly imagePreviewVisible = signal<boolean>(false);
   private readonly formDialogVisible = signal<boolean>(false);
   private readonly viewDialogVisible = signal<boolean>(false);
 
-  private readonly hasActiveFilters = computed(() => this.searchValue().trim().length > 0 || this.statusFilter() !== 'ALL');
   private readonly filterStateOptions = computed<FilterStateOptions[]>(() => [
     {
       label: 'language.status.active'.translate(),
@@ -119,6 +119,20 @@ export class LanguagesComponent implements OnInit {
     ];
   });
 
+  private readonly filters = createTableSignalFilters({
+    table: this.table,
+    initial: { search: '', isActive: null as Exclude<StatusFilterType, 'ALL'> | null },
+    fields: {
+      search: { tableField: 'global', debounceMs: 350 },
+      isActive: {
+        tableField: 'isActive',
+        display: 'menu',
+        matchMode: 'equals',
+        formatLabel: (val) => this.filterStateOptions().find((opt) => opt.value === val)?.label ?? val,
+      },
+    },
+  });
+
   constructor() {}
 
   ngOnInit(): void {
@@ -132,7 +146,7 @@ export class LanguagesComponent implements OnInit {
       .pipe(finalize(() => this.languagesSummary.update((last) => ({ ...last, loading: false }))))
       .subscribe({
         next: (summary) => this.languagesSummary.update((last) => ({ ...last, data: summary })),
-        error: (error: ApiError) => {
+        error: (_error: ApiError) => {
           this.languagesSummary.update((last) => ({ ...last, data: {} as LanguageSummaryResponse }));
         },
       });
@@ -141,24 +155,18 @@ export class LanguagesComponent implements OnInit {
   private onLazyLanguages(event: TableLazyLoadEvent) {
     const rows = event?.rows ?? this.languagesTable().rows;
 
-    const globalFilter = event.filters?.['global'];
-    const stateFilter = event.filters?.['isActive'] ?? event.filters?.['state'];
-    const search = Array.isArray(globalFilter) ? (globalFilter[0]?.value ?? '') : (globalFilter?.value ?? '');
-    const rawState = Array.isArray(stateFilter) ? (stateFilter[0]?.value ?? null) : (stateFilter?.value ?? null);
-    const activeState: StatusFilterType = rawState === 'ACTIVE' || rawState === 'INACTIVE' ? rawState : 'ALL';
-    const allFiltersEmpty = !search && activeState === 'ALL';
+    this.filters.syncFromEvent(event.filters);
+    const search = extractTableFilterValue(event.filters?.['global']);
+    const isActive = extractTableFilterValue(event.filters?.['isActive']);
+    const filterIsActive = isActive === 'ACTIVE' || isActive === 'INACTIVE' ? isActive : undefined;
+    const allFiltersEmpty = !search && !filterIsActive;
 
     const paramsFilters: LanguagesParamsDataTable = {
       sortBy: (event.sortField as Pick<LanguagesParamsDataTable, 'sortBy'>['sortBy']) ?? this.initSortField(),
       limit: rows,
       page: Math.ceil((event?.first ?? 0) / rows) + 1,
       sortOrder: event?.sortOrder == -1 ? 'asc' : 'desc',
-      filters: allFiltersEmpty
-        ? undefined
-        : {
-            search: search.length === 0 ? undefined : search,
-            state: activeState === 'ALL' ? undefined : activeState,
-          },
+      filters: allFiltersEmpty ? undefined : { search: search || undefined, state: filterIsActive },
     };
 
     const stringParamsFilters = JSON.stringify(paramsFilters);
@@ -176,8 +184,7 @@ export class LanguagesComponent implements OnInit {
       sortOrder: this.initSortOrder(),
       filters: undefined,
     };
-    this.searchValue.set('');
-    this.statusFilter.set('ALL');
+    this.filters.reset();
     this.lastRequestKey.set(JSON.stringify(paramsFilters));
     this.getAllLanguages(paramsFilters);
   }
@@ -190,29 +197,10 @@ export class LanguagesComponent implements OnInit {
       .pipe(finalize(() => this.languagesTable.update((last) => ({ ...last, loading: false }))))
       .subscribe({
         next: ({ items, ...meta }) => this.languagesTable.update((last) => ({ ...last, data: items, total: meta.total })),
-        error: (error: ApiError) => {
+        error: (_error: ApiError) => {
           this.languagesTable.update((last) => ({ ...last, data: [], total: 0 }));
         },
       });
-  }
-
-  private onGlobalFilter(table: Table, event: Event) {
-    const value = (event.target as HTMLInputElement).value.trim();
-    this.searchValue.set(value);
-    table.filterGlobal(value, 'contains');
-  }
-
-  protected onMobileStatusFilter(table: Table, value: 'ACTIVE' | 'INACTIVE' | null) {
-    this.statusFilter.set(value ?? 'ALL');
-    table.filter(value, 'isActive', 'equals');
-  }
-
-  private clearFilters(table: Table) {
-    this.searchValue.set('');
-    this.statusFilter.set('ALL');
-    table.clear();
-    //table.sortField = this.initSortField();
-    //table.sortOrder = -1;
   }
 
   private openRowMenu(menu: { toggle: (event: Event) => void }, event: Event, item: LanguageTable): void {

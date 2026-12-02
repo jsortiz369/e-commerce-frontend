@@ -18,24 +18,51 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { FormValueControl } from '@angular/forms/signals';
 import { PIcon } from '@primeicons/angular/p-icon';
-import { ScrollerOptions } from 'primeng/api';
-import { Select, SelectChangeEvent, SelectFilterEvent, SelectModule } from 'primeng/select';
+import { debounceTime, distinctUntilChanged, Observable, Subject, Subscription } from 'rxjs';
 import { SkeletonModule } from 'primeng/skeleton';
-import { debounceTime, distinctUntilChanged, Subject, Subscription } from 'rxjs';
+import { Select, SelectChangeEvent, SelectFilterEvent, SelectModule } from 'primeng/select';
+import { FormValueControl } from '@angular/forms/signals';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ScrollerOptions } from 'primeng/api';
 
-import { LazySelectFetchFn, LazySelectOptionItem, LazySelectState } from './lazy-select.types';
+export interface LazySelectFetchParams {
+  page: number;
+  limit: number;
+  search?: string;
+}
+
+export interface LazySelectPageResponse<T> {
+  items: T[];
+  page?: number;
+  limit?: number;
+  total?: number;
+  totalPages?: number;
+}
+
+export type LazySelectFetchFn<T> = (params: LazySelectFetchParams) => Observable<LazySelectPageResponse<T>>;
+
+export type LazySelectOptionItem<T> = T & {
+  isSkeleton?: boolean;
+};
+
+export interface LazySelectState<T> {
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+  total: number;
+  totalPages: number;
+  limit: number;
+  page: number;
+  loading: boolean;
+  search: string;
+  data: T[];
+}
 
 @Component({
-  selector: 'app-lazy-select',
   imports: [CommonModule, FormsModule, SelectModule, SkeletonModule, PIcon],
+  selector: 'app-lazy-select',
   templateUrl: './lazy-select.component.html',
-  host: {
-    class: 'block w-full',
-  },
 })
 export class LazySelectComponent<T extends Record<string, any> = Record<string, any>, TValue = string | null>
   implements FormValueControl<TValue>, OnInit, OnDestroy
@@ -43,19 +70,19 @@ export class LazySelectComponent<T extends Record<string, any> = Record<string, 
   private readonly destroyRef = inject(DestroyRef);
   private readonly hostEl = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  private readonly primeSelect = viewChild<Select>('primeSelect');
+
   readonly fetchFn = input.required<LazySelectFetchFn<T>>();
   readonly optionLabel = input<string>('name');
   readonly optionValue = input<string>('id');
   readonly filterBy = input<string | undefined>(undefined);
   readonly defaultOption = input<T | null>(null);
-
   readonly limit = input<number>(25);
   readonly prefetchThreshold = input<number>(3);
   readonly debounceMs = input<number>(350);
   readonly itemSize = input<number>(38);
   readonly skeletonCount = input<number>(3);
   readonly autoLoad = input<boolean>(true);
-
   readonly inputId = input<string | undefined>(undefined);
   readonly placeholder = input<string>('');
   readonly loadingPlaceholder = input<string | undefined>(undefined);
@@ -66,7 +93,6 @@ export class LazySelectComponent<T extends Record<string, any> = Record<string, 
   readonly resetFilterOnHide = input<boolean>(true);
   readonly appendTo = input<any>(undefined);
   readonly styleClass = input<string>('w-full');
-
   readonly value = model<TValue>(null as TValue);
   readonly disabled = input<boolean>(false);
   readonly readonly = input<boolean>(false);
@@ -75,13 +101,10 @@ export class LazySelectComponent<T extends Record<string, any> = Record<string, 
   readonly dirty = input<boolean>(false);
   readonly required = input<boolean>(false);
   readonly touch = output<void>();
-
   readonly optionChange = output<T | null>();
 
   protected readonly selectedItemTemplate = contentChild<TemplateRef<{ $implicit: T }>>('selectedItem');
   protected readonly itemTemplate = contentChild<TemplateRef<{ $implicit: T }>>('item');
-
-  private readonly primeSelect = viewChild<Select>('primeSelect');
 
   private activeRequest?: Subscription;
   private readonly searchSubject = new Subject<string>();
@@ -89,7 +112,6 @@ export class LazySelectComponent<T extends Record<string, any> = Record<string, 
   private alignRafId?: number;
 
   protected readonly searching = signal<boolean>(false);
-
   protected readonly optionsState = signal<LazySelectState<T>>({
     hasNextPage: true,
     hasPreviousPage: false,
@@ -103,20 +125,13 @@ export class LazySelectComponent<T extends Record<string, any> = Record<string, 
   });
 
   readonly selectedOption = linkedSignal<T | null>(() => this.defaultOption());
-
   protected readonly resolvedFilterBy = computed(() => this.filterBy() || this.optionLabel());
-
   protected readonly isInitialLoading = computed(
     () => this.optionsState().loading && this.optionsState().data.length === 0 && !this.optionsState().search,
   );
-
   protected readonly resolvedPlaceholder = computed(() => {
-    if (this.isInitialLoading()) {
-      return this.loadingPlaceholder() || this.placeholder();
-    }
-    return this.placeholder();
+    return this.isInitialLoading() ? this.loadingPlaceholder() || this.placeholder() : this.placeholder();
   });
-
   protected readonly displayedOptions = computed<LazySelectOptionItem<T>[]>(() => {
     const { data, loading, search, limit } = this.optionsState();
     const selected = this.selectedOption();
@@ -132,14 +147,10 @@ export class LazySelectComponent<T extends Record<string, any> = Record<string, 
       if (search) {
         const matchesSearch = selectedLabel.toLowerCase().includes(search.toLowerCase());
         const alreadyInResults = data.some((item) => item[valueKey] === selectedVal);
-        if (matchesSearch && !alreadyInResults && !loading) {
-          baseItems = [selected, ...data];
-        }
+        if (matchesSearch && !alreadyInResults && !loading) baseItems = [selected, ...data];
       } else {
         const isInFirstPage = data.slice(0, limit).some((item) => item[valueKey] === selectedVal);
-        if (!isInFirstPage) {
-          baseItems = [selected, ...data.filter((item) => item[valueKey] !== selectedVal)];
-        }
+        if (!isInFirstPage) baseItems = [selected, ...data.filter((item) => item[valueKey] !== selectedVal)];
       }
     }
 
@@ -152,14 +163,9 @@ export class LazySelectComponent<T extends Record<string, any> = Record<string, 
       .filter(Boolean);
 
     const skeletons: LazySelectOptionItem<T>[] = Array.from({ length: count }, (_, idx) => {
-      const skeletonRecord: Record<string, any> = {
-        [valueKey]: `__loading_skeleton_${idx}__`,
-        [labelKey]: search || '',
-        isSkeleton: true,
-      };
-      for (const field of filterFields) {
-        skeletonRecord[field] = search || '';
-      }
+      const skeletonRecord: Record<string, any> = { [valueKey]: `__loading_skeleton_${idx}__`, [labelKey]: search || '', isSkeleton: true };
+      for (const field of filterFields) skeletonRecord[field] = search || '';
+
       return skeletonRecord as LazySelectOptionItem<T>;
     });
 
@@ -192,9 +198,7 @@ export class LazySelectComponent<T extends Record<string, any> = Record<string, 
       }
 
       const found = untracked(() => this.optionsState().data.find((item) => item[valueKey] === currentValue));
-      if (found) {
-        this.selectedOption.set(found);
-      }
+      if (found) this.selectedOption.set(found);
     });
   }
 
@@ -207,9 +211,7 @@ export class LazySelectComponent<T extends Record<string, any> = Record<string, 
       this.resetAndFetch(search);
     });
 
-    if (this.autoLoad()) {
-      this.fetchNextPage();
-    }
+    if (this.autoLoad()) this.fetchNextPage();
   }
 
   ngOnDestroy(): void {
@@ -223,9 +225,7 @@ export class LazySelectComponent<T extends Record<string, any> = Record<string, 
 
   public reset(): void {
     this.selectedOption.set(this.defaultOption());
-    if (this.optionsState().search) {
-      this.resetAndFetch('');
-    }
+    if (this.optionsState().search) this.resetAndFetch('');
   }
 
   public reload(): void {
@@ -276,26 +276,19 @@ export class LazySelectComponent<T extends Record<string, any> = Record<string, 
     this.disconnectResizeObserver();
     this.touch.emit();
     this.searching.set(false);
-    if (this.optionsState().search) {
-      this.resetAndFetch('');
-    }
+    if (this.optionsState().search) this.resetAndFetch('');
   }
 
   protected onBlur(): void {
-    if (!this.primeSelect()?.overlayVisible()) {
-      this.touch.emit();
-    }
+    if (!this.primeSelect()?.overlayVisible()) this.touch.emit();
   }
 
   private scheduleOverlayAlign(): void {
-    if (this.alignRafId !== undefined) {
-      cancelAnimationFrame(this.alignRafId);
-    }
+    if (this.alignRafId !== undefined) cancelAnimationFrame(this.alignRafId);
+
     this.alignRafId = requestAnimationFrame(() => {
       this.alignRafId = undefined;
-      if (this.primeSelect()?.overlayVisible()) {
-        this.primeSelect()?.overlayViewChild()?.alignOverlay();
-      }
+      if (this.primeSelect()?.overlayVisible()) this.primeSelect()?.overlayViewChild()?.alignOverlay();
     });
   }
 
@@ -325,18 +318,14 @@ export class LazySelectComponent<T extends Record<string, any> = Record<string, 
     const { hasNextPage, loading, data } = this.optionsState();
     if (!hasNextPage || loading || data.length === 0) return;
 
-    if ((event.last ?? 0) >= data.length - this.prefetchThreshold()) {
-      this.fetchNextPage();
-    }
+    if ((event.last ?? 0) >= data.length - this.prefetchThreshold()) this.fetchNextPage();
   }
 
   private resetAndFetch(search: string): void {
     this.activeRequest?.unsubscribe();
 
     const scroller = this.primeSelect()?.scroller();
-    if (scroller) {
-      scroller.scrollTo({ top: 0 });
-    }
+    if (scroller) scroller.scrollTo({ top: 0 });
 
     this.optionsState.update((state) => ({
       ...state,
@@ -345,8 +334,6 @@ export class LazySelectComponent<T extends Record<string, any> = Record<string, 
       limit: this.limit(),
       total: 0,
       totalPages: 0,
-      hasNextPage: true,
-      hasPreviousPage: false,
       loading: false,
       data: [],
     }));
@@ -363,11 +350,7 @@ export class LazySelectComponent<T extends Record<string, any> = Record<string, 
     const fetcher = this.fetchFn();
     const valueKey = this.optionValue();
 
-    this.activeRequest = fetcher({
-      page: nextPage,
-      limit,
-      ...(search ? { search } : {}),
-    })
+    this.activeRequest = fetcher({ page: nextPage, limit, search: search ?? undefined })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
@@ -376,8 +359,6 @@ export class LazySelectComponent<T extends Record<string, any> = Record<string, 
           const resolvedLimit = res.limit ?? limit;
           const resolvedTotal = res.total ?? items.length;
           const resolvedTotalPages = res.totalPages ?? Math.max(1, Math.ceil(resolvedTotal / resolvedLimit));
-          const resolvedHasNextPage = res.hasNextPage ?? resolvedPage < resolvedTotalPages;
-          const resolvedHasPreviousPage = res.hasPreviousPage ?? resolvedPage > 1;
 
           this.optionsState.update((state) => {
             const existingIds = new Set(state.data.map((item) => item[valueKey]));
@@ -389,8 +370,6 @@ export class LazySelectComponent<T extends Record<string, any> = Record<string, 
               limit: resolvedLimit,
               total: resolvedTotal,
               totalPages: resolvedTotalPages,
-              hasNextPage: resolvedHasNextPage,
-              hasPreviousPage: resolvedHasPreviousPage,
               loading: false,
               data: [...state.data, ...newItems],
             };

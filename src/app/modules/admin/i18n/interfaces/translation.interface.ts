@@ -23,6 +23,11 @@ export interface TranslationByIdResponse {
   updatedAt: Date;
 }
 
+export interface TranslationColumnFilter {
+  value: string;
+  matchMode: string;
+}
+
 export interface TranslationsParamsDataTable {
   sortBy: 'translationKey' | 'value' | 'language' | 'createdAt';
   limit: number;
@@ -31,6 +36,8 @@ export interface TranslationsParamsDataTable {
   filters?: {
     search?: string;
     languageId?: string;
+    language?: TranslationColumnFilter;
+    translationKey?: TranslationColumnFilter;
   };
 }
 

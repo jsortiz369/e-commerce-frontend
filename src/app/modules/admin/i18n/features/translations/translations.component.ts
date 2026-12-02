@@ -1,6 +1,6 @@
 import { NgClass } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import { FormField } from '@angular/forms/signals';
 import { PIcon } from '@primeicons/angular/p-icon';
 import { finalize } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
@@ -17,16 +17,18 @@ import { MenuItem } from 'primeng/api';
 import { AlertsCustomService } from '../../../../../shared/services/alerts-custom.service';
 import { LoadersSystem } from '../../../../../shared/services/loaders-system';
 import { ScreenBreakpointService } from '../../../../../shared/services/screen-breakpoint.service';
+import { createTableSignalFilters, extractTableColumnFilter, extractTableFilterValue } from '../../../../../shared/utils/table-signal-filters.util';
 import { TranslationsDataTable, TranslationsParamsDataTable, TranslationTable } from '../../interfaces';
 import { TranslationService } from '../../services/translation.service';
 import { ApiError } from '../../services/language.service';
 import { ImgFallbackDirective } from '../../../../../shared/directives/img-fallback.directive';
 import { LocalizedDatePipe } from '../../../../../shared/pipes/localized-date.pipe';
+import { TranslationFormComponent } from '../../ui/translation-form/translation-form.component';
 
 @Component({
   imports: [
     NgClass,
-    FormsModule,
+    FormField,
     Card,
     ButtonModule,
     PIcon,
@@ -39,6 +41,7 @@ import { LocalizedDatePipe } from '../../../../../shared/pipes/localized-date.pi
     Skeleton,
     ImgFallbackDirective,
     LocalizedDatePipe,
+    TranslationFormComponent,
   ],
   selector: 'app-translations',
   templateUrl: './translations.component.html',
@@ -47,17 +50,20 @@ export class TranslationsComponent {
   private readonly _translationService$ = inject(TranslationService);
   private readonly _alertsCustomService$ = inject(AlertsCustomService);
   private readonly _loadingService$ = inject(LoadersSystem);
-  private readonly _screen$ = inject(ScreenBreakpointService);
+  private readonly _screenService$ = inject(ScreenBreakpointService);
+
+  private readonly table = viewChild<Table>('dt');
 
   private readonly translationsTable = signal<TranslationsDataTable>({ total: 0, rows: 10, loading: true, data: [] });
   private readonly skeletonTranslations = signal(Array.from({ length: 8 }, (_, i) => ({ id: i.toString() }))).asReadonly();
   private readonly initSortField = signal<Pick<TranslationsParamsDataTable, 'sortBy'>['sortBy']>('createdAt').asReadonly();
   private readonly initSortOrder = signal<Pick<TranslationsParamsDataTable, 'sortOrder'>['sortOrder']>('desc').asReadonly();
   private readonly lastRequestKey = signal<string | null>(null);
-  private readonly searchValue = signal<string>('');
+  private readonly showMobileFilters = signal<boolean>(false);
   private readonly selectedTranslation = signal<TranslationTable | null>(null);
-  private readonly hasActiveFilters = computed(() => this.searchValue().trim().length > 0);
-  protected readonly itemsDataTable = computed<MenuItem[]>(() => {
+  private readonly formDialogVisible = signal<boolean>(false);
+
+  private readonly itemsDataTable = computed<MenuItem[]>(() => {
     const selected = this.selectedTranslation();
     return [
       {
@@ -79,31 +85,43 @@ export class TranslationsComponent {
     ];
   });
 
+  private readonly filters = createTableSignalFilters({
+    table: this.table,
+    initial: { search: '', language: '', translationKey: '' },
+    fields: {
+      search: { tableField: 'global', debounceMs: 350 },
+      language: { tableField: 'language', debounceMs: 350 },
+      translationKey: { tableField: 'translationKey', debounceMs: 350 },
+    },
+  });
+
   constructor() {}
 
   private onLazyTranslations(event: TableLazyLoadEvent): void {
     const rows = event?.rows ?? this.translationsTable().rows;
 
-    const globalFilter = event.filters?.['global'];
-    const search = Array.isArray(globalFilter) ? (globalFilter[0]?.value ?? '') : (globalFilter?.value ?? '');
-    const allFiltersEmpty = !search;
+    this.filters.syncFromEvent(event.filters);
+    const search = extractTableFilterValue(event.filters?.['global']);
+    const language = extractTableColumnFilter(event.filters?.['language']);
+    const translationKey = extractTableColumnFilter(event.filters?.['translationKey']);
+    const allFiltersEmpty = !search && !language && !translationKey;
 
     const paramsFilters: TranslationsParamsDataTable = {
       sortBy: (event.sortField as Pick<TranslationsParamsDataTable, 'sortBy'>['sortBy']) ?? this.initSortField(),
       limit: rows,
       page: Math.ceil((event?.first ?? 0) / rows) + 1,
       sortOrder: event?.sortOrder == -1 ? 'asc' : 'desc',
-      filters: allFiltersEmpty
-        ? undefined
-        : {
-            search: search.length === 0 ? undefined : search,
-          },
+      filters: allFiltersEmpty ? undefined : { search: search || undefined, language, translationKey },
     };
 
     const stringParamsFilters = JSON.stringify(paramsFilters);
     if (stringParamsFilters === this.lastRequestKey()) return;
     this.lastRequestKey.set(stringParamsFilters);
     this.getAllTranslations(paramsFilters);
+  }
+
+  private toggleMobileFilters(): void {
+    this.showMobileFilters.update((open) => !open);
   }
 
   private refetchTranslations(): void {
@@ -115,19 +133,14 @@ export class TranslationsComponent {
       sortOrder: this.initSortOrder(),
       filters: undefined,
     };
-    this.searchValue.set('');
+    this.filters.reset();
     this.lastRequestKey.set(JSON.stringify(paramsFilters));
     this.getAllTranslations(paramsFilters);
   }
 
   private getAllTranslations(paramsFilters: TranslationsParamsDataTable) {
     const skeleton = this.skeletonTranslations() as unknown as Array<TranslationTable>;
-    this.translationsTable.update((last) => ({
-      ...last,
-      rows: paramsFilters.limit,
-      loading: true,
-      data: skeleton,
-    }));
+    this.translationsTable.update((last) => ({ ...last, rows: paramsFilters.limit, loading: true, data: skeleton }));
     this._translationService$
       .getAll(paramsFilters)
       .pipe(finalize(() => this.translationsTable.update((last) => ({ ...last, loading: false }))))
@@ -137,11 +150,6 @@ export class TranslationsComponent {
           this.translationsTable.update((last) => ({ ...last, data: [], total: 0 }));
         },
       });
-  }
-
-  private clearFilters(table: Table): void {
-    this.searchValue.set('');
-    table.clear();
   }
 
   private openRowMenu(menu: { toggle: (event: Event) => void }, event: Event, item: TranslationTable): void {
@@ -156,9 +164,8 @@ export class TranslationsComponent {
   }
 
   private create(): void {
-    console.log('llego a crear');
-    /*  this.selectedTranslation.set(null);
-    this.formDialogVisible.set(true); */
+    this.selectedTranslation.set(null);
+    this.formDialogVisible.set(true);
   }
 
   private update(item: TranslationTable): void {
@@ -168,8 +175,7 @@ export class TranslationsComponent {
   }
 
   private delete(item?: TranslationTable | null): void {
-    console.log('llego a eliminar');
-    /* if (!item?.id) return;
+    if (!item?.id) return;
 
     this._alertsCustomService$.confirm({
       message: 'translation.confirm.delete.message'.translate({
@@ -200,6 +206,6 @@ export class TranslationsComponent {
             },
           });
       },
-    }); */
+    });
   }
 }

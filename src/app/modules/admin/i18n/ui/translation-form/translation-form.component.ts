@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, model, OnInit, output, signal } from '@angular/core';
+import { Component, inject, model, OnDestroy, OnInit, output, signal } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { PIcon } from '@primeicons/angular/p-icon';
 import { ButtonModule } from 'primeng/button';
@@ -8,16 +8,14 @@ import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TagModule } from 'primeng/tag';
 import { TextareaModule } from 'primeng/textarea';
-import { finalize } from 'rxjs';
 
-import { LazySelectComponent, LazySelectFetchFn } from '../../../../../shared/components/lazy-select';
 import { ImgFallbackDirective } from '../../../../../shared/directives/img-fallback.directive';
 import { ValidateSignalFormFieldDirective } from '../../../../../shared/directives/validate-signal-form-field.directive';
 import { LoadersSystem } from '../../../../../shared/services/loaders-system';
 import { maxLengthOnInteraction, minLengthOnInteraction, requiredOnInteraction } from '../../../../../shared/utils/form-signal.util';
-import { LanguageSelectOption, TranslationByIdResponse, TranslationKeySelectOption } from '../../interfaces';
-import { ApiError, LanguageService } from '../../services/language.service';
+import { LanguageService } from '../../services/language.service';
 import { TranslationService } from '../../services/translation.service';
+import { LazySelectComponent, LazySelectFetchParams } from '../../../../../shared/components/lazy-select/lazy-select.component';
 
 export interface TranslationFormModel {
   languageId: string;
@@ -30,20 +28,20 @@ export interface TranslationFormModel {
     CommonModule,
     DialogModule,
     ButtonModule,
-    PIcon,
     MessageModule,
     TextareaModule,
     TagModule,
     SkeletonModule,
-    FormField,
-    ValidateSignalFormFieldDirective,
     ImgFallbackDirective,
     LazySelectComponent,
   ],
   selector: 'app-translation-form',
   templateUrl: './translation-form.component.html',
+  host: {
+    class: 'block w-full',
+  },
 })
-export class TranslationFormComponent implements OnInit {
+export class TranslationFormComponent implements OnInit, OnDestroy {
   private readonly _translationService$ = inject(TranslationService);
   private readonly _languageService$ = inject(LanguageService);
   private readonly _loadingService$ = inject(LoadersSystem);
@@ -52,16 +50,7 @@ export class TranslationFormComponent implements OnInit {
   readonly id = model<string | null>(null);
   readonly createOrUpdate = output<void>();
 
-  protected readonly loadingDetail = signal<boolean>(false);
-  protected readonly selectedLanguageDefault = signal<LanguageSelectOption | null>(null);
-  protected readonly selectedKeyDefault = signal<TranslationKeySelectOption | null>(null);
-  protected readonly selectedKeyLabel = signal<string>('');
-
-  private readonly translationModel = signal<TranslationFormModel>({
-    languageId: '',
-    translationKeyId: '',
-    value: '',
-  });
+  private readonly translationModel = signal<TranslationFormModel>({ languageId: '', translationKeyId: '', value: '' });
 
   protected readonly translationForm = form(this.translationModel, (schema) => {
     requiredOnInteraction(schema.languageId, 'translation.form.error.languageRequired');
@@ -71,11 +60,30 @@ export class TranslationFormComponent implements OnInit {
     maxLengthOnInteraction(schema.value, 2000, 'translation.form.error.valueMaxLength');
   });
 
-  protected readonly fetchLanguages: LazySelectFetchFn<LanguageSelectOption> = (params) =>
-    this._languageService$.getSelect(params);
+  constructor() {}
 
-  protected readonly fetchStaticKeys: LazySelectFetchFn<TranslationKeySelectOption> = (params) =>
-    this._translationService$.getStatics(params);
+  ngOnInit(): void {}
+
+  ngOnDestroy(): void {
+    this.id.set(null);
+  }
+
+  protected getSelectLanguages(params: LazySelectFetchParams) {
+    console.log(params);
+    return this._languageService$.getSelect(params);
+  }
+
+  /*  
+  protected readonly loadingDetail = signal<boolean>(false);
+  protected readonly selectedLanguageDefault = signal<LanguageSelectOption | null>(null);
+  protected readonly selectedKeyDefault = signal<TranslationKeySelectOption | null>(null);
+  protected readonly selectedKeyLabel = signal<string>('');
+
+  
+
+  protected readonly fetchLanguages: LazySelectFetchFn<LanguageSelectOption> = (params) => this._languageService$.getSelect(params);
+
+  protected readonly fetchStaticKeys: LazySelectFetchFn<TranslationKeySelectOption> = (params) => this._translationService$.getStatics(params);
 
   ngOnInit(): void {
     const translationId = this.id();
@@ -196,5 +204,5 @@ export class TranslationFormComponent implements OnInit {
           console.error(err);
         },
       });
-  }
+  } */
 }

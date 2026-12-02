@@ -45,9 +45,7 @@ export class TranslationService {
 
   public getStatics(params: TranslationKeySelectParams) {
     let httpParams = new HttpParams().set('page', params.page).set('limit', params.limit);
-    if (params.search && params.search.trim().length > 0) {
-      httpParams = httpParams.set('search', params.search.trim());
-    }
+    if (params.search && params.search.trim().length > 0) httpParams = httpParams.set('search', params.search.trim());
 
     return this._http$.get<TranslationKeySelectResponse>(`${this._url$}/${this._resourceStatics$}/select`, { params: httpParams }).pipe(
       map((res: TranslationKeySelectResponse) => translationKeySelectResponseSchema.parse(res)),
@@ -64,6 +62,6 @@ export class TranslationService {
   }
 
   public delete(id: string) {
-    return this._http$.delete(`${this._url$}/${this._resource$}/${id}`).pipe(catchApiError());
+    return this._http$.delete(`${this._url$}/${this._resource$}/${id}`).pipe(catchApiError(), delay(5000));
   }
 }

@@ -9,7 +9,6 @@ export default [
     path: 'translations',
     loadComponent: () => import('./translations/translations.component').then((m) => m.TranslationsComponent),
   },
-  { path: 'keys', loadComponent: () => import('./translations-2/translations-2').then((m) => m.Translations2) },
   {
     path: '',
     redirectTo: 'languages',
