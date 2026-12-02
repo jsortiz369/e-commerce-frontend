@@ -175,6 +175,7 @@ h1 {
 
 h2 {
   @apply text-2xl font-semibold;
+  text-wrap: balance;
 }
 
 h3 {
@@ -197,53 +198,116 @@ p {
   @apply text-sm leading-6;
 }
 
-/* Animaciones de apertura y cierre para p-dialog con classPrefix: 'ecom' */
-/* [class*="dialog-enter-from"],
-[class*="dialog-leave-to"] {
-  opacity: 0;
-  transform: scale(0.95) translateY(8px);
+/* Responsive DataTable: transforma tablas en tarjetas apiladas por clase (.is-mobile-view) o container query */
+.responsive-datatable-region {
+  container: responsive-table / inline-size;
+  max-inline-size: 100%;
+  outline: none;
 }
 
-[class*="dialog-enter-to"],
-[class*="dialog-leave-from"] {
-  opacity: 1;
-  transform: scale(1) translateY(0);
+.responsive-datatable-region.is-mobile-view .ecom-datatable-table-container {
+  max-height: none;
+  overflow: visible;
 }
 
-[class*="dialog-enter-active"] {
-  transition:
-    opacity 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+.responsive-datatable-region.is-mobile-view .ecom-datatable-table {
+  min-width: 0 !important;
+  width: 100% !important;
+  table-layout: auto !important;
+  display: block;
 }
 
-[class*="dialog-leave-active"] {
-  transition:
-    opacity 160ms cubic-bezier(0.4, 0, 1, 1),
-    transform 160ms cubic-bezier(0.4, 0, 1, 1);
+.responsive-datatable-region.is-mobile-view .ecom-datatable-thead {
+  display: none;
 }
 
-[class*="overlay-mask-enter-active"] {
-  animation: ecomOverlayMaskEnter 180ms ease-out forwards;
+.responsive-datatable-region.is-mobile-view .ecom-datatable-tbody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: transparent;
 }
 
-[class*="overlay-mask-leave-active"] {
-  animation: ecomOverlayMaskLeave 160ms ease-in forwards;
+.responsive-datatable-region.is-mobile-view .ecom-datatable-tbody > tr:not(:has(> td[colspan])) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  border-radius: 0.75rem;
+  border: 1px solid var(--ecom-content-border-color);
+  background: var(--ecom-content-background) !important;
+  overflow: hidden;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.04);
 }
 
-@keyframes ecomOverlayMaskEnter {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+.responsive-datatable-region.is-mobile-view .ecom-datatable-tbody > tr:not(:has(> td[colspan])) > td {
+  border: 0 !important;
+  background: transparent !important;
 }
 
-@keyframes ecomOverlayMaskLeave {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-} */
+.responsive-datatable-region.is-mobile-view .ecom-datatable-tbody > tr > td[data-mobile-slot='select'] {
+  grid-column: 1;
+  grid-row: 1;
+  padding: 0.75rem 0 0.75rem 0.75rem;
+  align-self: center;
+}
+
+.responsive-datatable-region.is-mobile-view .ecom-datatable-tbody > tr > td[data-mobile-slot='primary'] {
+  grid-column: 2;
+  grid-row: 1;
+  padding: 0.75rem 0.5rem;
+  min-width: 0;
+}
+
+.responsive-datatable-region.is-mobile-view .ecom-datatable-tbody > tr > td[data-mobile-slot='actions'] {
+  grid-column: 3;
+  grid-row: 1;
+  padding: 0.5rem 0.5rem 0.5rem 0;
+  justify-self: end;
+  text-align: right;
+}
+
+.responsive-datatable-region.is-mobile-view .ecom-datatable-tbody > tr > td[data-label] {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.875rem;
+  border-top: 1px solid color-mix(in srgb, var(--ecom-content-border-color) 65%, transparent) !important;
+  font-size: 0.8125rem;
+}
+
+.responsive-datatable-region.is-mobile-view .ecom-datatable-tbody > tr > td[data-label]::before {
+  content: attr(data-label);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ecom-text-muted-color);
+  flex-shrink: 0;
+}
+
+.responsive-datatable-region.is-mobile-view .ecom-datatable-tbody > tr:has(> td[colspan]) {
+  display: block;
+  background: transparent !important;
+}
+
+.responsive-datatable-region.is-mobile-view .ecom-datatable-tbody > tr > td[colspan] {
+  display: block;
+  width: 100%;
+  border: 0 !important;
+}
+
+.responsive-datatable-region.is-mobile-view .ecom-paginator {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0.625rem 0.5rem;
+}
+
+.responsive-datatable-region.is-mobile-view .ecom-paginator .ecom-paginator-current {
+  width: 100%;
+  text-align: center;
+  order: -1;
+}

@@ -29,7 +29,7 @@ export interface LanguageByIdResponse extends Omit<LanguageData, 'isDefault' | '
 }
 
 export interface LanguagesParamsDataTable {
-  sortBy: 'code' | 'name' | 'status' | 'createdAt';
+  sortBy: 'code' | 'name' | 'isVisible' | 'isActive' | 'createdAt' | 'updatedAt';
   limit: number;
   page: number;
   sortOrder: 'asc' | 'desc';

@@ -39,7 +39,7 @@
             scrollHeight="calc(100dvh - 12rem)"
             [scrollable]="true"
             stripedRows
-            [tableStyle]="{ 'min-width': '48rem' }"
+            [tableStyle]="{ 'min-width': '52rem' }"
         >
             <ng-template #caption>
                 <div class="flex items-center gap-2 justify-between overflow-x-auto py-0.5">
@@ -98,7 +98,7 @@
                         <p-tableheadercheckbox [disabled]="translationsTable().loading" />
                     </th>
 
-                    <th pSortableColumn="language" style="min-width: 11rem; width: 11rem; max-width: 13rem">
+                    <th pSortableColumn="language" style="min-width: 15rem; width: 15rem; max-width: 15rem">
                         <div class="flex items-center gap-1.5">
                             <span class="min-w-0 truncate">{{ 'translation.table.column.language'.translate() }}</span>
                             <p-sorticon field="language" />
@@ -132,7 +132,7 @@
                             <p-skeleton width="1.175rem" height="1.175rem" borderRadius="0.275rem" />
                         </td>
 
-                        <td>
+                        <td >
                             <div class="flex items-center gap-3">
                                 <p-skeleton width="2.5rem" height="1.75rem" borderRadius="0.25rem" />
                                 <p-skeleton width="5rem" height="0.875rem" borderRadius="4px" />
@@ -173,7 +173,13 @@
                                     />
                                 </div>
 
-                                <span class="font-semibold truncate">
+                                <span
+                                    class="font-semibold truncate"
+                                    [pTooltip]="item.language?.name"
+                                    tooltipPosition="top"
+                                    [showOnEllipsis]="true"
+                                    tooltipStyleClass="max-w-[240px]! break-words!"
+                                >
                                     {{ item.language?.name }}
                                 </span>
                             </div>
@@ -182,16 +188,31 @@
                         <td>
                             <div class="flex items-center gap-1.5 min-w-0">
                                 <p-tag
-                                    [value]="item.translationKey"
                                     severity="secondary"
                                     [rounded]="false"
-                                    class="font-mono text-xs! max-w-full truncate"
-                                />
+                                    class="font-mono text-xs! max-w-full overflow-hidden"
+                                >
+                                    <span
+                                        class="truncate block max-w-full"
+                                        [pTooltip]="item.translationKey"
+                                        tooltipPosition="top"
+                                        [showOnEllipsis]="true"
+                                        tooltipStyleClass="max-w-[240px]! break-all!"
+                                    >
+                                        {{ item.translationKey }}
+                                    </span>
+                                </p-tag>
                             </div>
                         </td>
 
                         <td>
-                            <span class="line-clamp-2 text-xs text-surface-800 dark:text-surface-100">
+                            <span
+                                class="line-clamp-2 text-xs text-surface-800 dark:text-surface-100"
+                                [pTooltip]="item.value"
+                                tooltipPosition="top"
+                                [showOnEllipsis]="true"
+                                tooltipStyleClass="max-w-[240px]! whitespace-pre-wrap! break-words!"
+                            >
                                 {{ item.value }}
                             </span>
                         </td>

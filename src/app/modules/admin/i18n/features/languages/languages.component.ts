@@ -32,6 +32,7 @@ import { LocalizedDatePipe } from '../../../../../shared/pipes/localized-date.pi
 import { ImgFallbackDirective } from '../../../../../shared/directives/img-fallback.directive';
 import { AlertsCustomService } from '../../../../../shared/services/alerts-custom.service';
 import { LoadersSystem } from '../../../../../shared/services/loaders-system';
+import { ScreenBreakpointService } from '../../../../../shared/services/screen-breakpoint.service';
 import { LanguageFormComponent } from '../../ui/language-form/language-form.component';
 import { LanguageViewComponent } from '../../ui/language-view/language-view.component';
 
@@ -65,6 +66,7 @@ export class LanguagesComponent implements OnInit {
   private readonly _languageService$ = inject(LanguageService);
   private readonly _alertsCustomService$ = inject(AlertsCustomService);
   private readonly _loadingService$ = inject(LoadersSystem);
+  private readonly _screen$ = inject(ScreenBreakpointService);
 
   private readonly languagesSummary = signal<LanguageSummary>({ loading: false, data: {} as LanguageSummaryResponse });
   private readonly languagesTable = signal<LanguagesDataTable>({ total: 0, rows: 10, loading: false, data: [] });
@@ -74,6 +76,11 @@ export class LanguagesComponent implements OnInit {
   private readonly lastRequestKey = signal<string | null>(null);
   private readonly searchValue = signal<string>('');
   private readonly statusFilter = signal<StatusFilterType>('ALL');
+  private readonly selectedLanguage = signal<LanguageTable | null>(null);
+  private readonly imagePreviewVisible = signal<boolean>(false);
+  private readonly formDialogVisible = signal<boolean>(false);
+  private readonly viewDialogVisible = signal<boolean>(false);
+
   private readonly hasActiveFilters = computed(() => this.searchValue().trim().length > 0 || this.statusFilter() !== 'ALL');
   private readonly filterStateOptions = computed<FilterStateOptions[]>(() => [
     {
@@ -89,7 +96,6 @@ export class LanguagesComponent implements OnInit {
       severity: 'secondary',
     },
   ]);
-  private readonly selectedLanguage = signal<LanguageTable | null>(null);
   private readonly itemsDataTable = computed<MenuItem[]>(() => {
     const selected = this.selectedLanguage();
     return [
@@ -112,9 +118,8 @@ export class LanguagesComponent implements OnInit {
       },
     ];
   });
-  private readonly imagePreviewVisible = signal<boolean>(false);
-  private readonly formDialogVisible = signal<boolean>(false);
-  private readonly viewDialogVisible = signal<boolean>(false);
+
+  constructor() {}
 
   ngOnInit(): void {
     this.getSummary();
@@ -173,12 +178,13 @@ export class LanguagesComponent implements OnInit {
     };
     this.searchValue.set('');
     this.statusFilter.set('ALL');
+    this.lastRequestKey.set(JSON.stringify(paramsFilters));
     this.getAllLanguages(paramsFilters);
   }
 
   private getAllLanguages(paramsFilters: LanguagesParamsDataTable) {
     const skeleton = this.skeletonLanguages() as unknown as Array<LanguageTable>;
-    this.languagesTable.update((last) => ({ ...last, loading: true, data: skeleton, total: skeleton.length }));
+    this.languagesTable.update((last) => ({ ...last, rows: paramsFilters.limit, loading: true, data: skeleton }));
     this._languageService$
       .getAll(paramsFilters)
       .pipe(finalize(() => this.languagesTable.update((last) => ({ ...last, loading: false }))))
@@ -194,6 +200,11 @@ export class LanguagesComponent implements OnInit {
     const value = (event.target as HTMLInputElement).value.trim();
     this.searchValue.set(value);
     table.filterGlobal(value, 'contains');
+  }
+
+  protected onMobileStatusFilter(table: Table, value: 'ACTIVE' | 'INACTIVE' | null) {
+    this.statusFilter.set(value ?? 'ALL');
+    table.filter(value, 'isActive', 'equals');
   }
 
   private clearFilters(table: Table) {

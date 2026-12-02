@@ -2,32 +2,26 @@ import { NgClass } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PIcon } from '@primeicons/angular/p-icon';
-import { MenuItem } from 'primeng/api';
+import { finalize } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
 import { Card } from 'primeng/card';
-import { GalleryModule } from 'primeng/gallery';
+import { MenuModule } from 'primeng/menu';
+import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
+import { TooltipModule } from 'primeng/tooltip';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
-import { InputTextModule } from 'primeng/inputtext';
-import { MenuModule } from 'primeng/menu';
-import { SkeletonModule } from 'primeng/skeleton';
-import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
-import { Tag } from 'primeng/tag';
-import { TooltipModule } from 'primeng/tooltip';
-import { finalize } from 'rxjs';
+import { InputText } from 'primeng/inputtext';
+import { Skeleton } from 'primeng/skeleton';
+import { MenuItem } from 'primeng/api';
 
-import { ImgFallbackDirective } from '../../../../../shared/directives/img-fallback.directive';
 import { AlertsCustomService } from '../../../../../shared/services/alerts-custom.service';
 import { LoadersSystem } from '../../../../../shared/services/loaders-system';
-import {
-  TranslationsDataTable,
-  TranslationsParamsDataTable,
-  TranslationTable,
-} from '../../interfaces';
-import { ApiError } from '../../services/language.service';
+import { ScreenBreakpointService } from '../../../../../shared/services/screen-breakpoint.service';
+import { TranslationsDataTable, TranslationsParamsDataTable, TranslationTable } from '../../interfaces';
 import { TranslationService } from '../../services/translation.service';
-import { TranslationFormComponent } from '../../ui/translation-form/translation-form.component';
-import { TranslationViewComponent } from '../../ui/translation-view/translation-view.component';
+import { ApiError } from '../../services/language.service';
+import { ImgFallbackDirective } from '../../../../../shared/directives/img-fallback.directive';
+import { LocalizedDatePipe } from '../../../../../shared/pipes/localized-date.pipe';
 
 @Component({
   imports: [
@@ -38,41 +32,31 @@ import { TranslationViewComponent } from '../../ui/translation-view/translation-
     PIcon,
     MenuModule,
     TableModule,
-    SkeletonModule,
-    Tag,
-    ImgFallbackDirective,
-    InputTextModule,
+    TooltipModule,
     IconField,
     InputIcon,
-    TooltipModule,
-    GalleryModule,
-    TranslationFormComponent,
-    TranslationViewComponent,
+    InputText,
+    Skeleton,
+    ImgFallbackDirective,
+    LocalizedDatePipe,
   ],
   selector: 'app-translations',
-  templateUrl: './translations.html',
+  templateUrl: './translations.component.html',
 })
-export class Translations {
+export class TranslationsComponent {
   private readonly _translationService$ = inject(TranslationService);
   private readonly _alertsCustomService$ = inject(AlertsCustomService);
   private readonly _loadingService$ = inject(LoadersSystem);
+  private readonly _screen$ = inject(ScreenBreakpointService);
 
-  protected readonly translationsTable = signal<TranslationsDataTable>({
-    total: 0,
-    rows: 10,
-    loading: false,
-    data: [],
-  });
-  private readonly skeletonTranslations = signal(
-    Array.from({ length: 8 }, (_, i) => ({ id: i.toString() })),
-  ).asReadonly();
-  protected readonly initSortField = signal<Pick<TranslationsParamsDataTable, 'sortBy'>['sortBy']>('createdAt').asReadonly();
-  protected readonly initSortOrder = signal<Pick<TranslationsParamsDataTable, 'sortOrder'>['sortOrder']>('desc').asReadonly();
+  private readonly translationsTable = signal<TranslationsDataTable>({ total: 0, rows: 10, loading: true, data: [] });
+  private readonly skeletonTranslations = signal(Array.from({ length: 8 }, (_, i) => ({ id: i.toString() }))).asReadonly();
+  private readonly initSortField = signal<Pick<TranslationsParamsDataTable, 'sortBy'>['sortBy']>('createdAt').asReadonly();
+  private readonly initSortOrder = signal<Pick<TranslationsParamsDataTable, 'sortOrder'>['sortOrder']>('desc').asReadonly();
   private readonly lastRequestKey = signal<string | null>(null);
-  protected readonly searchValue = signal<string>('');
-  protected readonly hasActiveFilters = computed(() => this.searchValue().trim().length > 0);
-
-  protected readonly selectedTranslation = signal<TranslationTable | null>(null);
+  private readonly searchValue = signal<string>('');
+  private readonly selectedTranslation = signal<TranslationTable | null>(null);
+  private readonly hasActiveFilters = computed(() => this.searchValue().trim().length > 0);
   protected readonly itemsDataTable = computed<MenuItem[]>(() => {
     const selected = this.selectedTranslation();
     return [
@@ -86,6 +70,7 @@ export class Translations {
         icon: 'refresh',
         command: () => selected && this.update(selected),
       },
+      { separator: true },
       {
         label: 'translation.table.menu.delete'.translate(),
         icon: 'trash',
@@ -94,11 +79,9 @@ export class Translations {
     ];
   });
 
-  protected readonly imagePreviewVisible = signal<boolean>(false);
-  protected readonly formDialogVisible = signal<boolean>(false);
-  protected readonly viewDialogVisible = signal<boolean>(false);
+  constructor() {}
 
-  protected onLazyTranslations(event: TableLazyLoadEvent): void {
+  private onLazyTranslations(event: TableLazyLoadEvent): void {
     const rows = event?.rows ?? this.translationsTable().rows;
 
     const globalFilter = event.filters?.['global'];
@@ -123,7 +106,7 @@ export class Translations {
     this.getAllTranslations(paramsFilters);
   }
 
-  protected refetchTranslations(): void {
+  private refetchTranslations(): void {
     const row = this.translationsTable().rows;
     const paramsFilters: TranslationsParamsDataTable = {
       sortBy: this.initSortField(),
@@ -137,53 +120,56 @@ export class Translations {
     this.getAllTranslations(paramsFilters);
   }
 
-  private getAllTranslations(paramsFilters: TranslationsParamsDataTable): void {
+  private getAllTranslations(paramsFilters: TranslationsParamsDataTable) {
     const skeleton = this.skeletonTranslations() as unknown as Array<TranslationTable>;
-    this.translationsTable.update((last) => ({ ...last, loading: true, data: skeleton, total: skeleton.length }));
+    this.translationsTable.update((last) => ({
+      ...last,
+      rows: paramsFilters.limit,
+      loading: true,
+      data: skeleton,
+    }));
     this._translationService$
       .getAll(paramsFilters)
       .pipe(finalize(() => this.translationsTable.update((last) => ({ ...last, loading: false }))))
       .subscribe({
-        next: ({ items, ...meta }) =>
-          this.translationsTable.update((last) => ({ ...last, data: items, total: meta.total })),
+        next: ({ items, ...meta }) => this.translationsTable.update((last) => ({ ...last, data: items, total: meta.total })),
         error: (_error: ApiError) => {
           this.translationsTable.update((last) => ({ ...last, data: [], total: 0 }));
         },
       });
   }
 
-  protected clearFilters(table: Table): void {
+  private clearFilters(table: Table): void {
     this.searchValue.set('');
     table.clear();
   }
 
-  protected openRowMenu(menu: { toggle: (event: Event) => void }, event: Event, item: TranslationTable): void {
+  private openRowMenu(menu: { toggle: (event: Event) => void }, event: Event, item: TranslationTable): void {
     this.selectedTranslation.set(item);
     menu.toggle(event);
   }
 
-  protected openImagePreview(item: TranslationTable): void {
-    this.selectedTranslation.set(item);
-    this.imagePreviewVisible.set(true);
+  private view(item: TranslationTable): void {
+    console.log('llego a ver el detalle');
+    /* this.selectedTranslation.set(item);
+    this.viewDialogVisible.set(true); */
   }
 
-  protected view(item: TranslationTable): void {
-    this.selectedTranslation.set(item);
-    this.viewDialogVisible.set(true);
+  private create(): void {
+    console.log('llego a crear');
+    /*  this.selectedTranslation.set(null);
+    this.formDialogVisible.set(true); */
   }
 
-  protected create(): void {
-    this.selectedTranslation.set(null);
-    this.formDialogVisible.set(true);
+  private update(item: TranslationTable): void {
+    console.log('llego a actualizar');
+    /* this.selectedTranslation.set(item);
+    this.formDialogVisible.set(true); */
   }
 
-  protected update(item: TranslationTable): void {
-    this.selectedTranslation.set(item);
-    this.formDialogVisible.set(true);
-  }
-
-  protected delete(item?: TranslationTable | null): void {
-    if (!item?.id) return;
+  private delete(item?: TranslationTable | null): void {
+    console.log('llego a eliminar');
+    /* if (!item?.id) return;
 
     this._alertsCustomService$.confirm({
       message: 'translation.confirm.delete.message'.translate({
@@ -214,6 +200,6 @@ export class Translations {
             },
           });
       },
-    });
+    }); */
   }
 }

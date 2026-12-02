@@ -3,14 +3,26 @@ import { DataTableDesignTokens } from '@primeuix/themes/types/datatable';
 export const _DATATABLE: DataTableDesignTokens = {
   root: {
     borderColor: '{content.border.color}',
+    transitionDuration: '{transition.duration}',
+  },
+  header: {
+    borderWidth: '1px',
   },
   headerCell: {
-    padding: '0.5rem 0.875rem',
+    padding: '0.375rem 0.75rem',
     sm: {
-      padding: '0.125rem 0.375rem',
+      padding: '0.25rem 0.5rem',
     },
     lg: {
-      padding: '0.75rem 1.125rem',
+      padding: '0.625rem 1rem',
+    },
+    gap: '0.5rem',
+    focusRing: {
+      width: '{focus.ring.width}',
+      style: '{focus.ring.style}',
+      color: '{focus.ring.color}',
+      offset: '-1px',
+      shadow: '{focus.ring.shadow}',
     },
   },
   footer: {
@@ -22,29 +34,36 @@ export const _DATATABLE: DataTableDesignTokens = {
     borderColor: '{content.border.color} ',
   },
   filter: {
-    /* overlayPopover: {
-      background: 'red',
+    constraint: {
+      focusBackground: '{list.option.focus.background}',
+      selectedBackground: '{list.option.selected.background}',
+      selectedFocusBackground: '{list.option.selected.focus.background}',
+      color: '{list.option.color}',
+      focusColor: '{list.option.focus.color}',
+      selectedColor: '{list.option.selected.color}',
+      selectedFocusColor: '{list.option.selected.focus.color}',
+      separator: {
+        borderColor: '{content.border.color}',
+      },
+      padding: '{list.option.padding}',
+      borderRadius: '{list.option.border.radius}',
     },
-    overlaySelect: {
-      background: 'red',
-
-    }, */
   },
   colorScheme: {
     light: {
       header: {
-        background: '',
+        background: '{content.background}',
+        borderColor: '{datatable.border.color}',
+        color: '{content.color}',
       },
       headerCell: {
         background: '{primary.100}',
-        color: '{primary.800}',
         hoverBackground: '{primary.200}',
-        hoverColor: '{primary.800}',
         selectedBackground: '{primary.500}',
+        borderColor: '{datatable.border.color}',
+        color: '{primary.800}',
+        hoverColor: '{primary.800}',
         selectedColor: '{primary.contrast.color}',
-      },
-      bodyCell: {
-        selectedBorderColor: 'red',
       },
     },
     dark: {
@@ -58,6 +77,10 @@ export const _DATATABLE: DataTableDesignTokens = {
   },
   css(options) {
     return `
+      .ecom-datatable table {
+        table-layout: fixed;
+      }
+
       .ecom-datatable table thead tr>th {
         text-transform: uppercase;
         font-size: ${options.dt('form.field.sm.font.size')}
@@ -92,11 +115,9 @@ export const _DATATABLE: DataTableDesignTokens = {
         border-bottom-right-radius: 0;    
       }
 
-      /*.ecom-datatable .ecom-button-text.ecom-button-secondary:not(:disabled):hover {
-        background: ${options.dt('primary.300')};
-        border-color: transparent;
-        color: ${options.dt('primary.800')};     
-      }*/
+      .ecom-datatable-filter-constraint {
+        font-size: ${options.dt('form.field.sm.font.size')}
+      }
     `;
   },
 };

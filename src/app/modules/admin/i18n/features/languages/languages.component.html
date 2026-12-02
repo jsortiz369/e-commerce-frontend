@@ -1,18 +1,18 @@
 <div class="flex flex-col gap-2.5">
-    <div class="flex justify-between gap-1 items-center mb-2">
-        <div>
-            <h2>{{ 'language.title.module'.translate() }}</h2>
+    <div class="flex flex-col gap-2.5 sm:flex-row sm:justify-between sm:items-center mb-2">
+        <div class="min-w-0">
+            <h2 id="languages-table-title">{{ 'language.title.module'.translate() }}</h2>
             <span class="text-xs text-surface-500 dark:text-surface-400">{{ 'language.title.description'.translate() }}</span>
         </div>
 
-        <div class="flex gap-1">
+        <div class="flex gap-1 shrink-0">
             <button
                 pButton
                 type="button"
                 size="small"
-                class="w-full min-w-36"
                 raised
                 (click)="create()"
+                [fluid]="_screen$.isMobile()"
             >
                 <svg pIcon="plus"></svg>
                 <span>{{ 'language.action.new'.translate() }}</span>
@@ -221,375 +221,422 @@
     </div>
    
     <p-card [pt]="{ root: { class: 'shadow-md!'}, body: { class: 'p-0!' }}">
-        <p-table
-            #dt
-            [lazy]="true"
-            [totalRecords]="languagesTable().total"
-            [value]="languagesTable().data"
-            [rows]="languagesTable().rows"
-            (onLazyLoad)="onLazyLanguages($event)"
-            removableSort 
-            sortMode="single"
-            dataKey="id"
-            selectionMode="single"
-            [rowsPerPageOptions]="[10, 25, 50, 100]"
-            paginator
-            rowHover
-            showCurrentPageReport
-            [currentPageReportTemplate]="'language.table.pageReport'.translate()"
-            scrollHeight="calc(100dvh - 12rem)"
-            [scrollable]="true"
-            stripedRows 
-            [tableStyle]="{ 'min-width': '48rem' }"
+        <div
+            class="responsive-datatable-region"
+            [class.is-mobile-view]="_screen$.isMobile()"
+            role="region"
+            tabindex="0"
+            aria-labelledby="languages-table-title"
         >
-            <!-- 
-                [sortField]="initSortField()"
-                [sortOrder]="initSortOrder() === 'desc' ? 1 : -1" 
-            -->
-
-            <ng-template #caption>
-                <div class="flex items-center gap-2 justify-between overflow-x-auto py-0.5">
-                    <div class="">
-                        <button 
-                            type="button" 
-                            pButton 
-                            variant="outlined" 
-                            size="small" 
-                            [pTooltip]="'language.table.filter.clear'.translate()"
-                            tooltipPosition="top"
-                            plain
-                            (click)="clearFilters(dt)"
-                            class="whitespace-nowrap"
-                        >
-                            <svg pIcon="filter-slash" [size]="14"></svg>
-                            {{ 'language.table.filter.clear'.translate() }}
-                        </button>
-                    </div>
-
-                    <div class="flex items-center gap-2 justify-end">
-                        <p-iconfield iconPosition="left">
-                            <p-inputicon>
-                                <svg pIcon="search" class="size-3.5!"></svg>
-                            </p-inputicon>
-                            <input
-                                pInputText
-                                type="text"
-                                pSize="small"
-                                [placeholder]="'language.table.filter.searchPlaceholder'.translate()"
-                                class="w-full sm:w-52"
-                                [(ngModel)]="searchValue"
-                                (input)="dt.filterGlobal($event.target.value, 'contains')"
-                            />
-                        </p-iconfield>
-    
-                        <button 
-                            pButton 
-                            iconOnly
-                            size="small"
-                            variant="outlined"
-                            [pTooltip]="'language.table.action.reloadTooltip'.translate()"
-                            tooltipPosition="top"
-                            plain
-                            (click)="refetchLanguages()"
-                        >
-                            <svg pIcon="sync" [size]="18" class="text-primary"></svg>
-                        </button>
-                    </div>
-                </div>
-            </ng-template>
-
-            <ng-template #header>
-                <tr>
-                    <th style="width: 3rem; min-width: 3rem; max-width: 3rem;">
-                        <p-tableheadercheckbox [disabled]="languagesTable().loading"/>
-                    </th>
-
-                    <th pSortableColumn="name" style="min-width: 10rem; width: 10rem; max-width: 10rem">
-                        <div class="flex items-center gap-1.5">
-                            <span class="min-w-0 truncate">{{ 'language.table.column.language'.translate() }}</span>
-                            <p-sorticon field="name" />
-                        </div>
-                    </th>
-
-                    <th pSortableColumn="code" style="min-width: 6rem; width: 6rem; max-width: 6rem">
-                        <div class="flex items-center gap-1.5">
-                            <span class="min-w-0 truncate">{{ 'language.table.column.code'.translate() }}</span>
-                            <p-sorticon field="code" />
-                        </div>
-                    </th>
-
-                    <th pSortableColumn="isActive" style="min-width: 5.5rem; width: 5.5rem; max-width: 5.5rem">
-                        <div class="flex items-center gap-1.5">
-                            <span class="min-w-0 truncate">{{ 'language.table.column.visible'.translate() }}</span>
-                            <p-sorticon field="isActive" />
-                        </div>
-                    </th>
-
-                    <th pSortableColumn="isActive" style="min-width: 8rem; width: 8rem; max-width: 8rem">
-                        <div class="flex items-center justify-between gap-1.5">
-                            <div class="flex items-center gap-1.5">
-                                <span class="min-w-0 truncate">{{ 'language.table.column.status'.translate() }}</span>
-                                <p-sorticon field="isActive" />
-                            </div>
-
-                            <p-column-filter
-                                field="isActive"
-                                matchMode="equals"
-                                display="menu"
-                                [showMatchModes]="false"
-                                [showOperator]="false"
-                                [showAddButton]="false"
-                                [showApplyButton]="false"
-                                (click)="$event.stopPropagation()"
-                                class="p-0!"
-                                [filterButtonProps]="{ 
-                                    filter: {size: 'small', plain: true, iconOnly: true, variant: 'text'} 
-                                }"
+            <p-table
+                #dt
+                [lazy]="true"
+                [totalRecords]="languagesTable().total"
+                [value]="languagesTable().data"
+                [rows]="languagesTable().rows"
+                (onLazyLoad)="onLazyLanguages($event)"
+                removableSort 
+                sortMode="single"
+                dataKey="id"
+                selectionMode="single"
+                [rowsPerPageOptions]="[10, 25, 50, 100]"
+                [pageLinks]="_screen$.isMobile() ? 3 : 5"
+                paginator
+                rowHover
+                showCurrentPageReport
+                [currentPageReportTemplate]="'language.table.pageReport'.translate()"
+                [scrollHeight]="_screen$.isMobile() ? undefined : _screen$.isTablet() ? '70dvh' : 'calc(100dvh - 12rem)'"
+                [scrollable]="!_screen$.isMobile()"
+                stripedRows 
+                [tableStyle]="_screen$.isMobile() ? {} : { 'min-width': '62rem' }"
+            >
+                <ng-template #caption>
+                    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between py-0.5">
+                        <div class="flex items-center gap-2">
+                            <button 
+                                type="button" 
+                                pButton 
+                                variant="outlined" 
+                                size="small" 
+                                [pTooltip]="'language.table.filter.clear'.translate()"
+                                tooltipPosition="top"
+                                plain
+                                (click)="clearFilters(dt)"
                             >
+                                <svg pIcon="filter-slash" [size]="14"></svg>
+                                {{ 'language.table.filter.clear'.translate() }}
+                            </button>
 
-                                <ng-template #filter let-value let-filter="filterCallback">
+                            @if (_screen$.isMobile()) {
+                                <div class="flex-1 min-w-0">
                                     <p-select
-                                        [ngModel]="value"
+                                        [ngModel]="statusFilter() === 'ALL' ? null : statusFilter()"
                                         [options]="filterStateOptions()"
-                                        (onChange)="filter($event.value)"
+                                        (onChange)="onMobileStatusFilter(dt, $event.value)"
                                         optionLabel="label"
                                         optionValue="value"
                                         [placeholder]="'language.table.filter.allStates'.translate()"
                                         [showClear]="true"
                                         size="small"
                                         class="w-full"
-                                    >
-                                        <ng-template #selectedItem let-selectedOption>
-                                            @if (selectedOption) {
-                                                <div class="flex items-center gap-2">
-                                                    <p-tag
-                                                        [value]="selectedOption.label"
-                                                        [severity]="selectedOption.severity"
-                                                        [rounded]="true"
-                                                    />
-                                                </div>
-                                            }
-                                        </ng-template>
-
-                                        <ng-template #item let-option>
-                                            <div class="flex w-full items-center justify-between gap-3">
-                                                <p-tag
-                                                    [value]="option.label"
-                                                    [severity]="option.severity"
-                                                    [rounded]="true"
-                                                />
-                                                <span class="text-[11px] text-text-secondary">
-                                                    {{ option.description }}
-                                                </span>
-                                            </div>
-                                        </ng-template>
-                                    </p-select>
-                                </ng-template>
-                            </p-column-filter>
-                        </div>
-                    </th>
-
-                    <th pSortableColumn="createdAt" style="min-width: 11rem; width: 11rem; max-width: 11rem;">
-                        <div class="flex items-center gap-1.5">
-                            <span class="min-w-0 truncate">{{ 'language.table.column.createdAt'.translate() }}</span>
-                            <p-sorticon field="createdAt" />
-                        </div>
-                    </th>
-
-                    <th pSortableColumn="updatedAt" style="min-width: 11rem; width: 11rem; max-width: 11rem;">
-                        <div class="flex items-center gap-1.5">
-                            <span class="min-w-0 truncate">{{ 'language.table.column.updatedAt'.translate() }}</span>
-                            <p-sorticon field="updatedAt" />
-                        </div>
-                    </th>
-
-                    <th class="text-right!" style="min-width: 5.5rem; width: 5.5rem; max-width: 5.5rem;">
-                        <span class="min-w-0 truncate">{{ 'language.table.column.actions'.translate() }}</span>
-                    </th>
-                </tr>
-            </ng-template>
-
-            <ng-template #body let-item let-i="rowIndex">
-                <tr>
-                    @if (languagesTable().loading) {
-                        <td>
-                            <p-skeleton width="1.175rem" height="1.175rem" borderRadius="0.275rem" />
-                        </td>
-
-                        <td>
-                            <div class="flex items-center gap-3">
-                                <p-skeleton width="3rem" height="2.125rem" borderRadius="0.25rem" />
-                                <div class="flex flex-col gap-1">
-                                    <p-skeleton width="4rem" height="0.75rem" borderRadius="4px" />
-                                    @if(i === 0) {
-                                        <p-skeleton width="5.5rem" height="1rem" borderRadius="4px" />
-                                    }
-                                </div>
-                            </div>
-                        </td>
-
-                        <td>
-                            <div class="flex items-center gap-0.5">
-                                <p-skeleton width="2rem" height="1.25rem" borderRadius="0.25rem" />
-                                <p-skeleton width="1.5rem" height="1.25rem" borderRadius="0.25rem" />
-                            </div>
-                        </td>
-                        <td><p-skeleton width="3rem" height="1rem" borderRadius="16px" /></td>
-                        <td>
-                            <div class="flex items-center justify-center gap-2">
-                                <p-skeleton width="3rem" height="1rem" borderRadius="16px" />
-                            </div>
-                        </td>
-                        <td><p-skeleton width="8.5rem" height="1rem" borderRadius="16px" /></td>
-                        <td><p-skeleton width="8.5rem" height="1rem" borderRadius="16px" /></td>
-                        <td>
-                            <div class="flex flex-col justify-self-end gap-0.5 mr-4">
-                                <p-skeleton width="0.275rem" height="0.275rem"/>
-                                <p-skeleton width="0.275rem" height="0.275rem"/>
-                                <p-skeleton width="0.275rem" height="0.275rem"/>
-                            </div>
-                        </td>
-                    } @else {
-                        <td>
-                            <p-tablecheckbox [value]="item" [disabled]="item.isDefault" />
-                        </td>
-
-                        <td>
-                            <div class="flex items-center gap-3 py-0.5">
-                                <div 
-                                    class="w-10" (click)="item.image && openImagePreview(item)"
-                                    [ngClass]="{'cursor-pointer hover:opacity-40 transition-opacity': !!item.image}"
-                                >
-                                    <img 
-                                        [appImgFallback]="item.image"
-                                        appImgFallbackDefault="imgs/flags/default.webp"
-                                        [alt]="item.name"
-                                        class="w-full h-full object-cover rounded-sm" 
                                     />
                                 </div>
+                            }
+                        </div>
 
-                                <div class="flex flex-col min-w-0">
-                                    <span class="font-semibold truncate">
-                                        {{ item.name }}
-                                    </span>
-                                    @if (item.isDefault) {
-                                                    
-                                        <p-badge [value]="'language.badge.default'.translate()" severity="success" size="small" />
-                                    }
-                                </div>
-                            </div>
-                        </td>
-
-                        <td>
-                            <div class="flex items-center gap-1.5">
-                                <p-tag
-                                    [value]="item.code"
-                                    [severity]="item.isDefault ? 'info' : 'secondary'"
-                                    [rounded]="false"
+                        <div class="flex items-center gap-2 justify-end">
+                            <p-iconfield iconPosition="left" class="flex-1 sm:flex-initial">
+                                <p-inputicon>
+                                    <svg pIcon="search" class="size-3.5!"></svg>
+                                </p-inputicon>
+                                <input
+                                    pInputText
+                                    type="text"
+                                    pSize="small"
+                                    [placeholder]="'language.table.filter.searchPlaceholder'.translate()"
+                                    class="w-full sm:w-52"
+                                    [(ngModel)]="searchValue"
+                                    (input)="dt.filterGlobal($event.target.value, 'contains')"
                                 />
-                                <p-tag
-                                    [value]="item.direction || 'RTL'"
-                                    [severity]="item.direction === 'RTL' ? 'warn' : 'info'"
-                                    [rounded]="true"
-                                />
-                            </div>
-                        </td>
-
-                        <td>
-                            <div class="flex items-center gap-2 min-w-0">
-                                <span 
-                                    class="size-1.5 shrink-0 rounded-full"
-                                    [ngClass]="item.isVisible ? 'bg-success' : 'bg-surface-600'"
-                                ></span>
-                                <span class="truncate">{{ item.isVisible ? 'language.visible.active'.translate() : 'language.visible.inactive'.translate() }}</span>
-                            </div>
-                        </td>
-
-                        <td>
-                            <div class="flex items-center justify-center gap-2">
-                                <p-tag
-                                    [value]="item.isActive ? 'language.status.active'.translate() : 'language.status.inactive'.translate()"
-                                    [severity]="item.isActive ? 'success' : 'secondary'"
-                                    [rounded]="true"
-                                />
-                            </div>
-                        </td>
-
-                        <td>
-                            {{ item.createdAt | localizedDate }}
-                        </td>
-
-                        <td>
-                            {{ item.updatedAt | localizedDate }}
-                        </td>
-
-                        <td class="text-right!">
+                            </p-iconfield>
+        
                             <button 
                                 pButton 
-                                iconOnly 
-                                [attr.aria-label]="'language.table.column.actions'.translate()"
+                                iconOnly
                                 size="small"
-                                text
-                                (click)="openRowMenu(menu, $event, item)"
+                                variant="outlined"
+                                [pTooltip]="'language.table.action.reloadTooltip'.translate()"
+                                [attr.aria-label]="'language.table.action.reloadTooltip'.translate()"
+                                tooltipPosition="top"
                                 plain
+                                (click)="refetchLanguages()"
                             >
-                                <svg pIcon="ellipsis-v" [size]="18"></svg>
+                                <svg pIcon="sync" [size]="18" class="text-primary"></svg>
                             </button>
-                        </td>
-                    }
-                </tr>
-            </ng-template>
+                        </div>
 
-            <ng-template #emptymessage>
-                <tr>
-                    <td colspan="8" class="py-14! text-center">
-                        @if (hasActiveFilters()) {
-                            <div class="mx-auto flex max-w-md flex-col items-center justify-center gap-2.5">
-                                <div class="flex items-center justify-center rounded-full bg-surface-100 dark:bg-surface-800 size-14 ">
-                                    <svg pIcon="search" [size]="20" class="text-surface-400 dark:text-surface-500"></svg>
-                                </div>
-                                
-                                <div class="flex flex-col gap-1 text-center">
-                                    <span class="text-sm font-semibold">
-                                        {{ 'language.table.empty.filter.title'.translate() }} "{{ searchValue() }}"
-                                    </span>
-                                    <span class="text-xs">
-                                        {{ 'language.table.empty.filter.description'.translate() }}
-                                    </span>
-                                </div>
-                            </div>
-                        } @else {
-                            <div class="mx-auto flex max-w-md flex-col items-center justify-center gap-2.5">
-                                <div class="flex items-center justify-center rounded-full bg-surface-100 dark:bg-surface-800 size-14 ">
-                                    <svg pIcon="globe" [size]="30" class="text-surface-400 dark:text-surface-500"></svg>
-                                </div>
-
-                                <div class="flex flex-col gap-1 text-center">
-                                    <span class="text-sm font-semibold">
-                                        {{ 'language.table.empty.noRecords.title'.translate() }}
-                                    </span>
-                                    <span class="text-xs">
-                                        {{ 'language.table.empty.noRecords.description'.translate() }}
-                                    </span>
-                                </div>
-
-                                <div class="mt-1 flex flex-wrap items-center justify-center gap-2">
-                                    <button
-                                        pButton
-                                        type="button"
-                                        size="small"
-                                        (click)="create()"
+                        @if (_screen$.isMobile()) {
+                            <div class="flex items-center justify-between gap-2 pt-2 border-t border-surface-200/70 dark:border-surface-800">
+                                <div class="flex items-center gap-2">
+                                    <p-tableheadercheckbox
+                                        inputId="lang-select-all-mobile"
+                                        [disabled]="languagesTable().loading"
+                                    />
+                                    <label
+                                        for="lang-select-all-mobile"
+                                        class="text-xs font-medium text-surface-700 dark:text-surface-200 cursor-pointer select-none"
                                     >
-                                        <svg pIcon="plus"></svg>
-                                        <span>{{ 'language.action.new'.translate() }}</span>
-                                    </button>
+                                        {{ 'language.table.selectAll'.translate() }}
+                                    </label>
                                 </div>
                             </div>
                         }
-                    </td>
-                </tr>
-            </ng-template>
-        </p-table>
+                    </div>
+                </ng-template>
+
+                <ng-template #header>
+                    <tr>
+                        <th style="width: 3rem; min-width: 3rem; max-width: 3rem;">
+                            <p-tableheadercheckbox [disabled]="languagesTable().loading"/>
+                        </th>
+
+                        <th pSortableColumn="name" style="min-width: 15rem; width: 15rem; max-width: 15rem">
+                            <div class="flex items-center gap-1.5">
+                                <span class="min-w-0 truncate">{{ 'language.table.column.language'.translate() }}</span>
+                                <p-sorticon field="name" />
+                            </div>
+                        </th>
+
+                        <th pSortableColumn="code" style="min-width: 8rem; width: 8rem; max-width: 8rem">
+                            <div class="flex items-center gap-1.5">
+                                <span class="min-w-0 truncate">{{ 'language.table.column.code'.translate() }}</span>
+                                <p-sorticon field="code" />
+                            </div>
+                        </th>
+
+                        <th pSortableColumn="isVisible" style="min-width: 5.5rem; width: 5.5rem; max-width: 5.5rem">
+                            <div class="flex items-center gap-1.5">
+                                <span class="min-w-0 truncate">{{ 'language.table.column.visible'.translate() }}</span>
+                                <p-sorticon field="isVisible" />
+                            </div>
+                        </th>
+
+                        <th pSortableColumn="isActive" style="min-width: 8rem; width: 8rem; max-width: 8rem">
+                            <div class="flex items-center justify-between gap-1.5">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="min-w-0 truncate">{{ 'language.table.column.status'.translate() }}</span>
+                                    <p-sorticon field="isActive" />
+                                </div>
+
+                                <p-column-filter
+                                    field="isActive"
+                                    display="menu"
+                                    [showMatchModes]="false"
+                                    [showOperator]="false"
+                                    [showAddButton]="false"
+                                    [showApplyButton]="false"
+                                    (click)="$event.stopPropagation()"
+                                    class="p-0!"
+                                    [filterButtonProps]="{ 
+                                        filter: {size: 'small', iconOnly: true} 
+                                    }"
+                                >
+
+                                    <ng-template #filter let-value let-filter="filterCallback">
+                                        <p-select
+                                            [ngModel]="value"
+                                            [options]="filterStateOptions()"
+                                            (onChange)="filter($event.value)"
+                                            optionLabel="label"
+                                            optionValue="value"
+                                            [placeholder]="'language.table.filter.allStates'.translate()"
+                                            [showClear]="true"
+                                            size="small"
+                                            class="w-full"
+                                        >
+                                            <ng-template #selectedItem let-selectedOption>
+                                                @if (selectedOption) {
+                                                    <div class="flex items-center gap-2">
+                                                        <p-tag
+                                                            [value]="selectedOption.label"
+                                                            [severity]="selectedOption.severity"
+                                                            [rounded]="true"
+                                                        />
+                                                    </div>
+                                                }
+                                            </ng-template>
+
+                                            <ng-template #item let-option>
+                                                <div class="flex w-full items-center justify-between gap-3">
+                                                    <p-tag
+                                                        [value]="option.label"
+                                                        [severity]="option.severity"
+                                                        [rounded]="true"
+                                                    />
+                                                    <span class="text-[11px] text-text-secondary">
+                                                        {{ option.description }}
+                                                    </span>
+                                                </div>
+                                            </ng-template>
+                                        </p-select>
+                                    </ng-template>
+                                </p-column-filter>
+                            </div>
+                        </th>
+
+                        <th pSortableColumn="createdAt" style="min-width: 11rem; width: 11rem; max-width: 11rem;">
+                            <div class="flex items-center gap-1.5">
+                                <span class="min-w-0 truncate">{{ 'language.table.column.createdAt'.translate() }}</span>
+                                <p-sorticon field="createdAt" />
+                            </div>
+                        </th>
+
+                        <th pSortableColumn="updatedAt" style="min-width: 11rem; width: 11rem; max-width: 11rem;">
+                            <div class="flex items-center gap-1.5">
+                                <span class="min-w-0 truncate">{{ 'language.table.column.updatedAt'.translate() }}</span>
+                                <p-sorticon field="updatedAt" />
+                            </div>
+                        </th>
+
+                        <th class="text-right!" style="min-width: 5.5rem; width: 5.5rem; max-width: 5.5rem;">
+                            <span class="min-w-0 truncate">{{ 'language.table.column.actions'.translate() }}</span>
+                        </th>
+                    </tr>
+                </ng-template>
+
+                <ng-template #body let-item let-i="rowIndex">
+                    <tr>
+                        @if (languagesTable().loading) {
+                            <td data-mobile-slot="select">
+                                <p-skeleton width="1.175rem" height="1.175rem" borderRadius="0.275rem" />
+                            </td>
+
+                            <td data-mobile-slot="primary">
+                                <div class="flex items-center gap-3">
+                                    <p-skeleton width="3rem" height="2.125rem" borderRadius="0.25rem" />
+                                    <div class="flex flex-col gap-1">
+                                        <p-skeleton width="5rem" height="0.75rem" borderRadius="4px" />
+                                        @if(i === 0) {
+                                            <p-skeleton width="5.5rem" height="1rem" borderRadius="4px" />
+                                        }
+                                    </div>
+                                </div>
+                            </td>
+
+                            <td [attr.data-label]="'language.table.column.code'.translate()">
+                                <div class="flex items-center gap-0.5">
+                                    <p-skeleton width="2rem" height="1.25rem" borderRadius="0.25rem" />
+                                    <p-skeleton width="1.5rem" height="1.25rem" borderRadius="0.25rem" />
+                                </div>
+                            </td>
+                            <td [attr.data-label]="'language.table.column.visible'.translate()"><p-skeleton width="3rem" height="1rem" borderRadius="16px" /></td>
+                            <td [attr.data-label]="'language.table.column.status'.translate()">
+                                <div class="flex items-center justify-center gap-2">
+                                    <p-skeleton width="3rem" height="1rem" borderRadius="16px" />
+                                </div>
+                            </td>
+                            <td [attr.data-label]="'language.table.column.createdAt'.translate()"><p-skeleton width="8.5rem" height="1rem" borderRadius="16px" /></td>
+                            <td [attr.data-label]="'language.table.column.updatedAt'.translate()"><p-skeleton width="8.5rem" height="1rem" borderRadius="16px" /></td>
+                            <td data-mobile-slot="actions">
+                                <div class="flex flex-col justify-self-end gap-0.5 mr-4">
+                                    <p-skeleton width="0.275rem" height="0.275rem"/>
+                                    <p-skeleton width="0.275rem" height="0.275rem"/>
+                                    <p-skeleton width="0.275rem" height="0.275rem"/>
+                                </div>
+                            </td>
+                        } @else {
+                            <td data-mobile-slot="select">
+                                <p-tablecheckbox [value]="item" [disabled]="item.isDefault" />
+                            </td>
+
+                            <td data-mobile-slot="primary">
+                                <div class="flex items-center gap-3 py-0.5 min-w-0">
+                                    <div
+                                        class="w-9 h-7 shrink-0" 
+                                        (click)="item.image && openImagePreview(item)"
+                                        [ngClass]="{'cursor-pointer hover:opacity-40 transition-opacity': !!item.image}"
+                                    >
+                                        <img
+                                            [appImgFallback]="item.image"
+                                            appImgFallbackDefault="imgs/flags/default.webp"
+                                            [alt]="item.name"
+                                            class="w-full h-full object-cover rounded-md shadow"
+                                        />
+                                    </div>
+
+                                    <div class="flex flex-col min-w-0">
+                                        <span 
+                                            class="font-semibold truncate"
+                                            [pTooltip]="item.name"
+                                            tooltipPosition="top"
+                                            [showOnEllipsis]="true"
+                                            tooltipStyleClass="max-w-[240px]! break-words!"
+                                        >
+                                            {{ item.name }}
+                                        </span>
+                                        @if (item.isDefault) {
+                                            <p-badge 
+                                                [value]="'language.badge.default'.translate()" 
+                                                severity="success" 
+                                                size="small"
+                                                class="w-24!"
+                                            />
+                                        }
+                                    </div>
+                                </div>
+                            </td>
+
+                            <td [attr.data-label]="'language.table.column.code'.translate()">
+                                <div class="flex items-center gap-1.5">
+                                    <p-tag
+                                        [value]="item.code"
+                                        [severity]="item.isDefault ? 'info' : 'secondary'"
+                                        [rounded]="false"
+                                        class="w-14"
+                                    />
+                                    <p-tag
+                                        [value]="item.direction || 'RTL'"
+                                        [severity]="item.direction === 'RTL' ? 'warn' : 'info'"
+                                    />
+                                </div>
+                            </td>
+
+                            <td [attr.data-label]="'language.table.column.visible'.translate()">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span 
+                                        class="size-1.5 shrink-0 rounded-full"
+                                        [ngClass]="item.isVisible ? 'bg-success' : 'bg-surface-600'"
+                                    ></span>
+                                    <span class="truncate">{{ item.isVisible ? 'language.visible.active'.translate() : 'language.visible.inactive'.translate() }}</span>
+                                </div>
+                            </td>
+
+                            <td [attr.data-label]="'language.table.column.status'.translate()">
+                                <div class="flex items-center justify-center gap-2">
+                                    <p-tag
+                                        [value]="item.isActive ? 'language.status.active'.translate() : 'language.status.inactive'.translate()"
+                                        [severity]="item.isActive ? 'success' : 'secondary'"
+                                        [rounded]="true"
+                                    />
+                                </div>
+                            </td>
+
+                            <td [attr.data-label]="'language.table.column.createdAt'.translate()">
+                                <span class="text-right">{{ item.createdAt | localizedDate }}</span>
+                            </td>
+
+                            <td [attr.data-label]="'language.table.column.updatedAt'.translate()">
+                                <span class="text-right">{{ item.updatedAt | localizedDate }}</span>
+                            </td>
+
+                            <td data-mobile-slot="actions" class="text-right!">
+                                <button 
+                                    pButton 
+                                    iconOnly 
+                                    [attr.aria-label]="'language.table.column.actions'.translate()"
+                                    size="small"
+                                    text
+                                    (click)="openRowMenu(menu, $event, item)"
+                                    plain
+                                >
+                                    <svg pIcon="ellipsis-v" [size]="14"></svg>
+                                </button>
+                            </td>
+                        }
+                    </tr>
+                </ng-template>
+
+                <ng-template #emptymessage>
+                    <tr>
+                        <td colspan="8" class="py-14! text-center">
+                            @if (hasActiveFilters()) {
+                                <div class="mx-auto flex max-w-md flex-col items-center justify-center gap-2.5">
+                                    <div class="flex items-center justify-center rounded-full bg-surface-100 dark:bg-surface-800 size-14 ">
+                                        <svg pIcon="search" [size]="20" class="text-surface-400 dark:text-surface-500"></svg>
+                                    </div>
+                                    
+                                    <div class="flex flex-col gap-1 text-center">
+                                        <span class="text-sm font-semibold">
+                                            {{ 'language.table.empty.filter.title'.translate() }} "{{ searchValue() }}"
+                                        </span>
+                                        <span class="text-xs">
+                                            {{ 'language.table.empty.filter.description'.translate() }}
+                                        </span>
+                                    </div>
+                                </div>
+                            } @else {
+                                <div class="mx-auto flex max-w-md flex-col items-center justify-center gap-2.5">
+                                    <div class="flex items-center justify-center rounded-full bg-surface-100 dark:bg-surface-800 size-14 ">
+                                        <svg pIcon="globe" [size]="30" class="text-surface-400 dark:text-surface-500"></svg>
+                                    </div>
+
+                                    <div class="flex flex-col gap-1 text-center">
+                                        <span class="text-sm font-semibold">
+                                            {{ 'language.table.empty.noRecords.title'.translate() }}
+                                        </span>
+                                        <span class="text-xs">
+                                            {{ 'language.table.empty.noRecords.description'.translate() }}
+                                        </span>
+                                    </div>
+
+                                    <div class="mt-1 flex flex-wrap items-center justify-center gap-2">
+                                        <button
+                                            pButton
+                                            type="button"
+                                            size="small"
+                                            (click)="create()"
+                                        >
+                                            <svg pIcon="plus"></svg>
+                                            <span>{{ 'language.action.new'.translate() }}</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            }
+                        </td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        </div>
     </p-card>
 </div>
 
@@ -635,7 +682,7 @@
                 <img
                     [src]="selectedLanguage()?.image"
                     [alt]="'language.gallery.imageAlt'.translate()"
-                    class="max-h-[102vh] max-w-[120vw] object-contain rounded-sm"
+                    class="max-h-[102vh] max-w-[120vw] object-contain rounded-md"
                 />
             </p-gallery-item>
         </p-gallery-content>
