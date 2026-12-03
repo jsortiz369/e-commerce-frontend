@@ -12,7 +12,7 @@
     [virtualScroll]="true"
     [virtualScrollItemSize]="itemSize()"
     [virtualScrollOptions]="virtualScrollOptions"
-    [loading]="isInitialLoading()"
+    [loading]="isInitialLoading() || pending()"
     [filter]="filter()"
     [filterBy]="resolvedFilterBy()"
     [showClear]="showClear()"

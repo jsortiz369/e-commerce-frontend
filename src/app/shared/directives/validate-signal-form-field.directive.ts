@@ -60,7 +60,7 @@ export class ValidateSignalFormFieldDirective implements OnDestroy {
 
       const messageEl = this._messageRef.location.nativeElement as HTMLElement;
       const host = this._el$.nativeElement;
-      const wrapper = host.closest('p-floatlabel, p-inputgroup, p-iconfield');
+      const wrapper = host.closest('p-floatlabel, p-inputgroup, p-iconfield, [data-textarea-counter-wrapper]');
 
       if (wrapper) {
         const parent = this._renderer$.parentNode(wrapper);

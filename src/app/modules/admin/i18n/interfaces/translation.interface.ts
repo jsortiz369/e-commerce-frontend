@@ -18,7 +18,7 @@ export interface TranslationByIdResponse {
   id: string;
   value: string;
   translationKey: TranslationKeySelectOption;
-  language?: TranslationLanguageRef;
+  language: TranslationLanguageRef;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -87,4 +87,8 @@ export interface TranslationUpdate {
   languageId: string;
   translationKeyId: string;
   value: string;
+}
+
+export interface TranslationExistResponse {
+  available: boolean;
 }

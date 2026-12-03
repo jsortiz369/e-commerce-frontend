@@ -1,18 +1,24 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { map } from 'rxjs';
+import { delay, map } from 'rxjs';
 
 import { environment } from '../../../../../environments/environment';
 import {
   TranslationByIdResponse,
   TranslationCreate,
+  TranslationExistResponse,
   TranslationKeySelectParams,
   TranslationKeySelectResponse,
   TranslationsParamsDataTable,
   TranslationsResponse,
   TranslationUpdate,
 } from '../interfaces';
-import { translationByIdResponseSchema, translationKeySelectResponseSchema, translationsResponseSchema } from '../schemas/translations';
+import {
+  translationByIdResponseSchema,
+  translationExistResponseSchema,
+  translationKeySelectResponseSchema,
+  translationsResponseSchema,
+} from '../schemas/translations';
 import { catchApiError } from '../../../../shared/utils/api-error.util';
 
 @Service()
@@ -53,12 +59,21 @@ export class TranslationService {
     );
   }
 
+  public existsTranslationKeyAndLanguage(translationKeyId: string, languageId: string, id?: string) {
+    let httpParams = new HttpParams().set('translationKeyId', translationKeyId).set('languageId', languageId);
+    if (id) httpParams = httpParams.set('id', id);
+    return this._http$.get<TranslationExistResponse>(`${this._url$}/${this._resource$}/conflict/key-and-language`, { params: httpParams }).pipe(
+      map((res: TranslationExistResponse) => translationExistResponseSchema.parse(res)),
+      catchApiError(),
+    );
+  }
+
   public create(data: TranslationCreate) {
     return this._http$.post(`${this._url$}/${this._resource$}`, data).pipe(catchApiError());
   }
 
   public update(id: string, data: TranslationUpdate) {
-    return this._http$.put(`${this._url$}/${this._resource$}/${id}`, data).pipe(catchApiError());
+    return this._http$.put(`${this._url$}/${this._resource$}/${id}`, data).pipe(catchApiError(), delay(5000));
   }
 
   public delete(id: string) {

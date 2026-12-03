@@ -499,5 +499,13 @@
     <app-translation-form 
         [(visible)]="formDialogVisible"
         [id]="selectedTranslation()?.id ?? null"
+        (createOrUpdate)="refetchTranslations()" 
+    />
+}
+
+@if(viewDialogVisible() && selectedTranslation()) {
+    <app-translation-view
+        [(visible)]="viewDialogVisible"
+        [id]="selectedTranslation()!.id"
     />
 }

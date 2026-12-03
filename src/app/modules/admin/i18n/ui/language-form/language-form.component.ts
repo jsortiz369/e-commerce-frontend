@@ -297,19 +297,9 @@ export class LanguageFormComponent implements OnInit, AfterViewInit, OnDestroy {
             return await firstValueFrom(this._languageService$.existsCode(code, currentId ?? undefined));
           },
         }),
-
       onSuccess: ({ available }: LanguageExistResponse) =>
-        !available
-          ? {
-              kind: 'codeExists',
-              message: 'language.form.error.codeExists'.translate(),
-            }
-          : null,
-
-      onError: () => ({
-        kind: 'serverError',
-        message: 'language.form.error.codeValidationFailed'.translate(),
-      }),
+        !available ? { kind: 'codeExists', message: 'language.form.error.codeExists'.translate() } : null,
+      onError: () => ({ kind: 'serverError', message: 'language.form.error.codeValidationFailed'.translate() }),
     };
   }
 }

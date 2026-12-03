@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, model, OnDestroy, OnInit, output, signal } from '@angular/core';
-import { form, FormField } from '@angular/forms/signals';
+import { Component, inject, model, OnDestroy, OnInit, output, resource, Signal, signal } from '@angular/core';
+import { AsyncValidatorOptions, disabled, form, FormField, PathKind, SchemaPath, validateAsync } from '@angular/forms/signals';
 import { PIcon } from '@primeicons/angular/p-icon';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -10,12 +10,16 @@ import { TagModule } from 'primeng/tag';
 import { TextareaModule } from 'primeng/textarea';
 
 import { ImgFallbackDirective } from '../../../../../shared/directives/img-fallback.directive';
+import { TextareaCounterDirective } from '../../../../../shared/directives/textarea-counter.directive';
 import { ValidateSignalFormFieldDirective } from '../../../../../shared/directives/validate-signal-form-field.directive';
 import { LoadersSystem } from '../../../../../shared/services/loaders-system';
 import { maxLengthOnInteraction, minLengthOnInteraction, requiredOnInteraction } from '../../../../../shared/utils/form-signal.util';
 import { LanguageService } from '../../services/language.service';
 import { TranslationService } from '../../services/translation.service';
 import { LazySelectComponent, LazySelectFetchParams } from '../../../../../shared/components/lazy-select/lazy-select.component';
+import { LanguageSelectOption, TranslationByIdResponse, TranslationExistResponse, TranslationKeySelectOption } from '../../interfaces';
+import { finalize, firstValueFrom } from 'rxjs';
+import { ApiError } from '../../../../../shared/utils/api-error.util';
 
 export interface TranslationFormModel {
   languageId: string;
@@ -35,6 +39,7 @@ export interface TranslationFormModel {
     PIcon,
     FormField,
     ValidateSignalFormFieldDirective,
+    TextareaCounterDirective,
     ImgFallbackDirective,
     LazySelectComponent,
   ],
@@ -53,22 +58,33 @@ export class TranslationFormComponent implements OnInit, OnDestroy {
   readonly id = model<string | null>(null);
   readonly createOrUpdate = output<void>();
 
-  protected readonly selectedKeyLabel = signal<string>('');
+  private readonly loadingDetail = signal<boolean>(false);
+  private readonly selectedKeyDefault = signal<TranslationKeySelectOption | null>(null);
+  private readonly selectedLanguageDefault = signal<LanguageSelectOption | null>(null);
 
   private readonly translationModel = signal<TranslationFormModel>({ languageId: '', translationKeyId: '', value: '' });
-  protected readonly translationForm = form(this.translationModel, (schema) => {
+  private readonly translationForm = form(this.translationModel, (schema) => {
     requiredOnInteraction(schema.languageId, 'translation.form.error.languageRequired');
     requiredOnInteraction(schema.translationKeyId, 'translation.form.error.keyRequired');
     requiredOnInteraction(schema.value, 'translation.form.error.valueRequired');
     minLengthOnInteraction(schema.value, 1, 'translation.form.error.valueMinLength');
     maxLengthOnInteraction(schema.value, 2000, 'translation.form.error.valueMaxLength');
+
+    disabled(schema.translationKeyId, { when: ({ valueOf }) => !(valueOf(schema.languageId) ?? '').trim() });
+    validateAsync(schema.translationKeyId, this.existingKeyAndLanguageValidator(schema.languageId));
   });
 
   constructor() {}
 
-  ngOnInit(): void {}
+  ngOnInit(): void {
+    const translationId = this.id();
+    if (translationId) this.getTranslationById(translationId);
+  }
 
   ngOnDestroy(): void {
+    this.selectedKeyDefault.set(null);
+    this.selectedLanguageDefault.set(null);
+    this.translationForm().reset();
     this.id.set(null);
   }
 
@@ -80,25 +96,6 @@ export class TranslationFormComponent implements OnInit, OnDestroy {
     return this._translationService$.getKeysSelect(params);
   }
 
-  /*  
-  protected readonly loadingDetail = signal<boolean>(false);
-  protected readonly selectedLanguageDefault = signal<LanguageSelectOption | null>(null);
-  protected readonly selectedKeyDefault = signal<TranslationKeySelectOption | null>(null);
-  protected readonly selectedKeyLabel = signal<string>('');
-
-  
-
-  protected readonly fetchLanguages: LazySelectFetchFn<LanguageSelectOption> = (params) => this._languageService$.getSelect(params);
-
-  protected readonly fetchStaticKeys: LazySelectFetchFn<TranslationKeySelectOption> = (params) => this._translationService$.getStatics(params);
-
-  ngOnInit(): void {
-    const translationId = this.id();
-    if (translationId) {
-      this.getTranslationById(translationId);
-    }
-  }
-
   private getTranslationById(id: string): void {
     this.loadingDetail.set(true);
     this._translationService$
@@ -106,48 +103,23 @@ export class TranslationFormComponent implements OnInit, OnDestroy {
       .pipe(finalize(() => this.loadingDetail.set(false)))
       .subscribe({
         next: (data: TranslationByIdResponse) => {
-          const resolvedLanguageId = data.language?.id ?? '';
-          const resolvedKeyId = data.translationKey.id;
-
-          if (data.language) {
-            this.selectedLanguageDefault.set({
-              id: data.language.id,
-              name: data.language.name,
-              code: data.language.code,
-              image: data.language.image,
-            });
-          }
-
-          this.selectedKeyDefault.set(data.translationKey);
-          this.selectedKeyLabel.set(data.translationKey.key);
-
           this.translationForm().value.set({
-            languageId: resolvedLanguageId,
-            translationKeyId: resolvedKeyId,
+            languageId: data.language.id,
+            translationKeyId: data.translationKey.id,
             value: data.value,
           });
+
+          this.selectedLanguageDefault.set(data.language);
+          this.selectedKeyDefault.set(data.translationKey);
         },
         error: (err: ApiError) => {
           console.error(err);
-          this.closeDialog();
+          this.visible.set(false);
         },
       });
   }
 
-  protected closeDialog(): void {
-    this.selectedLanguageDefault.set(null);
-    this.selectedKeyDefault.set(null);
-    this.selectedKeyLabel.set('');
-    this.translationForm().reset();
-    this.id.set(null);
-    this.visible.set(false);
-  }
-
-  protected submit(): void {
-    this.translationForm.languageId().markAsTouched();
-    this.translationForm.translationKeyId().markAsTouched();
-    this.translationForm.value().markAsTouched();
-
+  private submit(): void {
     if (!this.translationForm().valid()) return;
 
     if (this.id()) {
@@ -164,18 +136,18 @@ export class TranslationFormComponent implements OnInit, OnDestroy {
     this._loadingService$.showLoader({
       action: 'general',
       title: 'translation.loader.create.title'.translate(),
-      subtitle: this.selectedKeyLabel(),
+      subtitle: `${this.selectedKeyDefault()?.key}`,
     });
     this._translationService$
       .create({
         languageId: payload.languageId,
         translationKeyId: payload.translationKeyId,
-        value: payload.value.trim(),
+        value: payload.value,
       })
       .pipe(finalize(() => this._loadingService$.hideLoader()))
       .subscribe({
         next: () => {
-          this.closeDialog();
+          this.visible.set(false);
           this.createOrUpdate.emit();
         },
         error: (err: ApiError) => {
@@ -185,31 +157,61 @@ export class TranslationFormComponent implements OnInit, OnDestroy {
   }
 
   private update(): void {
-    const translationId = this.id();
-    if (!translationId) return;
-
     const payload = this.translationForm().value();
 
     this._loadingService$.showLoader({
       action: 'general',
       title: 'translation.loader.update.title'.translate(),
-      subtitle: this.selectedKeyLabel(),
+      subtitle: `${this.selectedKeyDefault()?.key}`,
     });
     this._translationService$
-      .update(translationId, {
+      .update(this.id()!, {
         languageId: payload.languageId,
         translationKeyId: payload.translationKeyId,
-        value: payload.value.trim(),
+        value: payload.value,
       })
       .pipe(finalize(() => this._loadingService$.hideLoader()))
       .subscribe({
         next: () => {
-          this.closeDialog();
+          this.visible.set(false);
           this.createOrUpdate.emit();
         },
         error: (err: ApiError) => {
           console.error(err);
         },
       });
-  } */
+  }
+
+  private existingKeyAndLanguageValidator(
+    languageIdPath: SchemaPath<string>,
+  ): AsyncValidatorOptions<string, string | undefined, TranslationExistResponse, PathKind.Child> {
+    return {
+      params: ({ value, valueOf }) => {
+        const translationKeyId = (value() ?? '').trim();
+        const languageId = (valueOf(languageIdPath) ?? '').trim();
+        if (!translationKeyId || !languageId) return undefined;
+
+        return `${translationKeyId}::${languageId}::${this.id() ?? ''}`;
+      },
+      debounce: 300,
+      factory: (params: Signal<string | undefined>) =>
+        resource({
+          params,
+          loader: async ({ params: key }) => {
+            const [translationKeyId, languageId, currentId] = key.split('::');
+            return await firstValueFrom(
+              this._translationService$.existsTranslationKeyAndLanguage(translationKeyId, languageId, currentId || undefined),
+            );
+          },
+        }),
+      onSuccess: ({ available }: TranslationExistResponse) =>
+        !available
+          ? {
+              kind: 'translationExists',
+              message: 'translation.form.error.translationExists'.translate(),
+            }
+          : null,
+      onError: () => ({ kind: 'serverError', message: 'translation.form.error.validationFailed'.translate() }),
+    };
+  }
 }

@@ -99,6 +99,7 @@ export class LazySelectComponent<T extends Record<string, any> = Record<string, 
   readonly disabled = input<boolean>(false);
   readonly readonly = input<boolean>(false);
   readonly invalid = input<boolean>(false);
+  readonly pending = input<boolean>(false);
   readonly touched = input<boolean>(false);
   readonly dirty = input<boolean>(false);
   readonly required = input<boolean>(false);

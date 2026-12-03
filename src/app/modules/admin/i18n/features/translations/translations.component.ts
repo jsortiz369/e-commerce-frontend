@@ -24,6 +24,7 @@ import { ApiError } from '../../../../../shared/utils/api-error.util';
 import { ImgFallbackDirective } from '../../../../../shared/directives/img-fallback.directive';
 import { LocalizedDatePipe } from '../../../../../shared/pipes/localized-date.pipe';
 import { TranslationFormComponent } from '../../ui/translation-form/translation-form.component';
+import { TranslationViewComponent } from '../../ui/translation-view/translation-view.component';
 
 @Component({
   imports: [
@@ -42,6 +43,7 @@ import { TranslationFormComponent } from '../../ui/translation-form/translation-
     ImgFallbackDirective,
     LocalizedDatePipe,
     TranslationFormComponent,
+    TranslationViewComponent,
   ],
   selector: 'app-translations',
   templateUrl: './translations.component.html',
@@ -62,6 +64,7 @@ export class TranslationsComponent {
   private readonly showMobileFilters = signal<boolean>(false);
   private readonly selectedTranslation = signal<TranslationTable | null>(null);
   private readonly formDialogVisible = signal<boolean>(false);
+  private readonly viewDialogVisible = signal<boolean>(false);
 
   private readonly itemsDataTable = computed<MenuItem[]>(() => {
     const selected = this.selectedTranslation();
@@ -158,9 +161,8 @@ export class TranslationsComponent {
   }
 
   private view(item: TranslationTable): void {
-    console.log('llego a ver el detalle');
-    /* this.selectedTranslation.set(item);
-    this.viewDialogVisible.set(true); */
+    this.selectedTranslation.set(item);
+    this.viewDialogVisible.set(true);
   }
 
   private create(): void {
@@ -169,9 +171,8 @@ export class TranslationsComponent {
   }
 
   private update(item: TranslationTable): void {
-    console.log('llego a actualizar');
-    /* this.selectedTranslation.set(item);
-    this.formDialogVisible.set(true); */
+    this.selectedTranslation.set(item);
+    this.formDialogVisible.set(true);
   }
 
   private delete(item?: TranslationTable | null): void {
